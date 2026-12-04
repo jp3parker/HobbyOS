@@ -34,16 +34,37 @@ stack_top:
 .global _start
 .type _start, @function
 _start:
+	cli
+	cld                         # The C ABI requires forward string operations.
 	movl $stack_top, %esp
+	xorl %ebp, %ebp
 
-	# Call the global constructors.
+	# Multiboot supplies EAX = magic, EBX = info physical address. Save both
+	# before any calls or scratch-register use. The i386 C ABI requires _init
+	# and its callees to preserve ESI/EDI; EAX/ECX/EDX are caller-clobbered.
+	movl %eax, %esi
+	movl %ebx, %edi
+
+	# i686 with an x87 FPU is required (no SSE). Preserve unrelated CR0 bits:
+	# clear EM/TS so x87 can execute, set MP for WAIT/TS semantics and NE for
+	# native #MF delivery. FNINIT discards inherited state without first
+	# waiting on pending exceptions; reset control word is 0x037f.
+	movl %cr0, %eax
+	andl $0xfffffff3, %eax
+	orl $0x22, %eax
+	movl %eax, %cr0
+	fninit
+
+	# ESP is 16-byte aligned immediately before every boot-time C call.
+	# Runtime initialization remains enabled and may use x87/string code.
 	call _init
 
-	# Transfer control to the main kernel with the Multiboot handoff.
-	pushl %ebx
-	pushl %eax
+	# cdecl arguments, right to left; eight padding bytes retain alignment.
+	subl $8, %esp
+	pushl %edi
+	pushl %esi
 	call kernel_main
-	addl $8, %esp
+	addl $16, %esp
 
 	# Hang if kernel_main unexpectedly returns.
 	cli
