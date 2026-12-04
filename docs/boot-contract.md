@@ -88,8 +88,9 @@ verification can send Enter through QMP's human-monitor command `sendkey ret`.
 
 ## Deferred interrupt contract
 
-This change fixes boot-time calls only. ISR/IRQ stubs still lack general
+The boot contract fixes boot-time calls only. ISR/IRQ stubs still lack general
 stack realignment, save only DS for all restored data selectors, and do not
-preserve x87/SIMD state. Current timer/keyboard handlers do not perform
-floating-point work. Exception-frame fixes and ISR redesign remain deferred
-to Task 004; baseline execution does not establish their general correctness.
+preserve x87/SIMD state. Task 003 realigns only the fatal C exception entry;
+see [kernel diagnostics](observability.md). Current timer/keyboard handlers do
+not perform floating-point work. Exception-frame fixes and ISR redesign remain
+deferred to Task 004; baseline execution does not establish their general correctness.

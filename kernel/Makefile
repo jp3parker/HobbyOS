@@ -37,6 +37,8 @@ LIBS:=$(LIBS) $(KERNEL_ARCH_LIBS)
 
 KERNEL_OBJS=\
 $(KERNEL_ARCH_OBJS) \
+src/log.o \
+src/panic.o \
 src/gfx.o \
 src/display.o \
 src/renderer.o \

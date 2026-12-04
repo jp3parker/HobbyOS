@@ -38,6 +38,7 @@ LIBK_CPPFLAGS:=$(LIBK_CPPFLAGS) $(KERNEL_ARCH_CPPFLAGS)
 FREEOBJS=\
 $(ARCH_FREEOBJS) \
 stdio/printf.o \
+stdio/format.o \
 stdio/putchar.o \
 stdio/puts.o \
 math/trig.o \
