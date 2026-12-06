@@ -12,56 +12,45 @@
 #include "idt.h"
 
 static bool bind_multiboot_framebuffer(uint32_t multiboot_magic, uintptr_t multiboot_info_ptr) {
-	if (multiboot_magic != MULTIBOOT_BOOTLOADER_MAGIC || multiboot_info_ptr == 0U) {
-		return false;
-	}
-
-	const struct multiboot_info* multiboot_info = (const struct multiboot_info*) multiboot_info_ptr;
-	if ((multiboot_info->flags & MULTIBOOT_INFO_FLAG_FRAMEBUFFER) == 0U) {
-		klog(LOG_WARN, "No Multiboot framebuffer information");
-		return false;
-	}
-
-	if (multiboot_info->framebuffer_type != MULTIBOOT_FRAMEBUFFER_TYPE_RGB) {
-		klog(LOG_WARN, "Unsupported framebuffer type=%u", (unsigned int)multiboot_info->framebuffer_type);
-		return false;
-	}
-
-	klog(LOG_DEBUG, "Framebuffer discovered: %ux%u bpp=%u pitch=%u address=0x%08x%08x",
-		multiboot_info->framebuffer_width, multiboot_info->framebuffer_height,
-		(unsigned int)multiboot_info->framebuffer_bpp, multiboot_info->framebuffer_pitch,
-		(unsigned int)(multiboot_info->framebuffer_addr >> 32),
-		(unsigned int)multiboot_info->framebuffer_addr);
-	struct gfx_framebuffer framebuffer;
-	framebuffer.address = (uintptr_t) multiboot_info->framebuffer_addr;
-	framebuffer.width = multiboot_info->framebuffer_width;
-	framebuffer.height = multiboot_info->framebuffer_height;
-	framebuffer.pitch = multiboot_info->framebuffer_pitch;
-	framebuffer.bytes_per_pixel = (uint32_t) ((multiboot_info->framebuffer_bpp + 7U) / 8U);
-	framebuffer.framebuffer_type = multiboot_info->framebuffer_type;
-	framebuffer.red_field_position = multiboot_info->framebuffer_red_field_position;
-	framebuffer.red_mask_size = multiboot_info->framebuffer_red_mask_size;
-	framebuffer.green_field_position = multiboot_info->framebuffer_green_field_position;
-	framebuffer.green_mask_size = multiboot_info->framebuffer_green_mask_size;
-	framebuffer.blue_field_position = multiboot_info->framebuffer_blue_field_position;
-	framebuffer.blue_mask_size = multiboot_info->framebuffer_blue_mask_size;
-
-	/* Some boot paths omit RGB masks even though they provide a true-color buffer. */
-	if (framebuffer.bytes_per_pixel >= 3U
-		&& (framebuffer.red_mask_size == 0U
-			|| framebuffer.green_mask_size == 0U
-			|| framebuffer.blue_mask_size == 0U)) {
-		framebuffer.red_field_position = 16U;
-		framebuffer.red_mask_size = 8U;
-		framebuffer.green_field_position = 8U;
-		framebuffer.green_mask_size = 8U;
-		framebuffer.blue_field_position = 0U;
-		framebuffer.blue_mask_size = 8U;
-	}
-
-	bool bound = gfx_bind_framebuffer(&framebuffer);
-	klog(bound ? LOG_INFO : LOG_WARN, bound ? "Framebuffer bound" : "Framebuffer binding rejected");
-	return bound;
+    if (multiboot_magic != MULTIBOOT_BOOTLOADER_MAGIC || multiboot_info_ptr == 0U) {
+        klog(LOG_ERROR, "Framebuffer discovery rejected: invalid Multiboot handoff");
+        return false;
+    }
+    const struct multiboot_info* info = (const struct multiboot_info*)multiboot_info_ptr;
+    if ((info->flags & MULTIBOOT_INFO_FLAG_FRAMEBUFFER) == 0U) {
+        klog(LOG_WARN, "No Multiboot framebuffer information");
+        return false;
+    }
+    klog(LOG_DEBUG, "Framebuffer discovered: %ux%u bpp=%u pitch=%u address=0x%08x%08x",
+         info->framebuffer_width, info->framebuffer_height,
+         (unsigned int)info->framebuffer_bpp, info->framebuffer_pitch,
+         (unsigned int)(info->framebuffer_addr >> 32), (unsigned int)info->framebuffer_addr);
+    klog(LOG_DEBUG, "Framebuffer metadata: type=%u", (unsigned int)info->framebuffer_type);
+    if (info->framebuffer_type != MULTIBOOT_FRAMEBUFFER_TYPE_RGB) {
+        /* The color union is not RGB metadata for indexed/text framebuffers. */
+        klog(LOG_ERROR, "Framebuffer binding rejected: %s", display_status_string(DISPLAY_UNSUPPORTED_TYPE));
+        return false;
+    }
+    klog(LOG_DEBUG, "Framebuffer RGB fields: R=%u/%u G=%u/%u B=%u/%u (position/width)",
+         (unsigned int)info->framebuffer_red_field_position, (unsigned int)info->framebuffer_red_mask_size,
+         (unsigned int)info->framebuffer_green_field_position, (unsigned int)info->framebuffer_green_mask_size,
+         (unsigned int)info->framebuffer_blue_field_position, (unsigned int)info->framebuffer_blue_mask_size);
+    const struct gfx_framebuffer framebuffer = {
+        .address = info->framebuffer_addr,
+        .width = info->framebuffer_width, .height = info->framebuffer_height,
+        .pitch = info->framebuffer_pitch, .bits_per_pixel = info->framebuffer_bpp,
+        .framebuffer_type = info->framebuffer_type,
+        .red_field_position = info->framebuffer_red_field_position, .red_mask_size = info->framebuffer_red_mask_size,
+        .green_field_position = info->framebuffer_green_field_position, .green_mask_size = info->framebuffer_green_mask_size,
+        .blue_field_position = info->framebuffer_blue_field_position, .blue_mask_size = info->framebuffer_blue_mask_size
+    };
+    enum display_status status = gfx_bind_framebuffer(&framebuffer);
+    if (status != DISPLAY_OK) {
+        klog(LOG_ERROR, "Framebuffer binding rejected: %s", display_status_string(status));
+        return false;
+    }
+    klog(LOG_INFO, "Framebuffer bound");
+    return true;
 }
 
 void kernel_arch_initialize(uint32_t multiboot_magic, uintptr_t multiboot_info) {
@@ -88,4 +77,9 @@ void kernel_arch_irq_restore(uintptr_t flags) {
 
 void kernel_arch_halt(void) {
 	for (;;) __asm__ volatile ("cli; hlt" : : : "memory");
+}
+
+volatile uint8_t* kernel_arch_framebuffer_pointer(uint32_t physical_address) {
+    /* Paging is off: this is only a flat pointer view, not an accessibility probe. */
+    return (volatile uint8_t*)(uintptr_t)physical_address;
 }

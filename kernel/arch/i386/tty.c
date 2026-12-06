@@ -29,6 +29,8 @@ void terminal_setcolor(uint8_t color) {
 }
 
 void terminal_scrolldown() {
+	/* VGA memory/ports are unavailable until an explicit text-mode init. */
+	if (terminal_buffer == NULL) return;
 	
 	size_t y = 0; // current row being overwritten/lost
 
@@ -49,6 +51,8 @@ void terminal_scrolldown() {
 }
 
 void terminal_clear() {
+	/* VGA memory/ports are unavailable until an explicit text-mode init. */
+	if (terminal_buffer == NULL) return;
 	for (size_t y = 0; y < VGA_HEIGHT; y++) {
 		for (size_t x = 0; x < VGA_WIDTH; x++) {
 			const size_t index = y * VGA_WIDTH + x;
@@ -58,6 +62,8 @@ void terminal_clear() {
 }
 
 void terminal_move_cursor(size_t x, size_t y) {
+	/* VGA memory/ports are unavailable until an explicit text-mode init. */
+	if (terminal_buffer == NULL) return;
     uint16_t pos = y * 80 + x;
 
     outb(0x3D4, 0x0F);
@@ -74,12 +80,16 @@ void terminal_move_to_start() {
 }
 
 void terminal_putentryat(unsigned char c, uint8_t color, size_t x, size_t y) {
+	/* VGA memory/ports are unavailable until an explicit text-mode init. */
+	if (terminal_buffer == NULL) return;
 	const size_t index = y * VGA_WIDTH + x;
 	terminal_buffer[index] = vga_entry(c, color);
 }
 
 // TO DO: fix escape, caps lock, down key
 void terminal_putchar(char c) {
+	/* VGA memory/ports are unavailable until an explicit text-mode init. */
+	if (terminal_buffer == NULL) return;
 	unsigned char uc = c;
 
 	if (c == '\b') { // backspace

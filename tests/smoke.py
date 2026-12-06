@@ -22,6 +22,7 @@ from build_support import own_directory, setting
 EXPECTED = ['Kernel entry: magic=0x2badb002', 'Multiboot handoff validated', 'GDT loaded',
             'IDT loaded; PIC remapped to 0x20/0x28 masks=0xfc/0xff',
             'PIT programmed for approximately 100 Hz', 'Framebuffer discovered:',
+            'Framebuffer metadata: type=1', 'Framebuffer RGB fields:' ,
             'Framebuffer bound', 'Maskable interrupts enabled', 'Entering torus demo']
 
 class Failure(Exception): pass

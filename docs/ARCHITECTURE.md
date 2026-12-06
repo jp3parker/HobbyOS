@@ -18,16 +18,20 @@ selectors/GPRs, clears live DF, aligns C calls, and restores the interrupted
 state through IRET. Exceptions log register diagnostics and halt. Interrupt
 call graphs are restricted to integer instructions; the renderer retains x87.
 
-The graphics facade routes to framebuffer display or limited VGA text helpers.
+The graphics facade routes to a strictly validated direct-RGB framebuffer.
 A static backbuffer and 512x384 depth buffer support triangle rendering, scaled
 to 1024x768. Torus mesh generation, transformations, shading, rasterization, and
 frame presentation run in the foreground. PIT ticks pace the animation; no
-per-frame production logging is added for testing. Missing-framebuffer behavior
-remains the existing return-to-boot-halt path.
+per-frame production logging is added for testing. Only 1024x768 with validated
+16/24/32-bit RGB fields, pitch, and a complete IA-32 address span is accepted.
+Byte-wide volatile device stores preserve active pixels and leave row padding
+untouched. An absent/rejected framebuffer panics over serial before STI, with
+no assumed VGA fallback. See the [framebuffer contract](framebuffer.md).
 
 libk provides a small freestanding subset, including memory/string functions,
 integer diagnostic formatting, and approximate trigonometry. Its formatter is
-shared by serial logging and the compatibility VGA printf interface. Hosted
+shared by serial logging and the compatibility printf interface (its graphics
+text sink currently drops output). Hosted
 libc, system calls, filesystems, storage/network/USB drivers, a scheduler, and
 userspace are absent.
 
@@ -52,5 +56,6 @@ last successful image. These are incremental/repeatable workflows, not a
 guarantee of byte-identical artifacts across hosts, paths, or tool versions.
 
 The current hardware and ABI details remain in [boot](boot-contract.md),
-[interrupts](interrupts.md), and [observability](observability.md). Physical
+[interrupts](interrupts.md), [framebuffer](framebuffer.md), and
+[observability](observability.md). Physical
 hardware, Secure Boot, and native UEFI execution remain unverified.

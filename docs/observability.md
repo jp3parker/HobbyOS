@@ -64,7 +64,9 @@ format literally without consuming further arguments.
 
 The sink-based `format_vwrite` helper in libk implements the shared formatting
 logic. `printf` selects compatibility mode, retaining its existing `%c`, `%s`,
-`%u`, `%%`, VGA sink, and unsupported-format literal-suffix behavior. Diagnostic
+`%u`, `%%`, graphics sink, and unsupported-format literal-suffix behavior. The current
+graphics sink has no text renderer and drops compatibility text output; serial
+logging remains independent. Diagnostic
 mode enables the additional conversions. Formatting failures return -1; the
 caller retains ownership of `va_start`/`va_end`. Output-count overflow is
 prevented by the shared character budget.
@@ -109,8 +111,12 @@ At the first practical C entry, `kernel_main` initializes COM1, then logs entry
 arguments and validates Multiboot magic/non-null information. Invalid handoff
 panics before dereferencing it. Architecture initialization logs completed GDT,
 IDT/PIC, and PIT programming. Framebuffer discovery logs the full 64-bit address
-as two hexadecimal words; binding success is logged only if binding returns
-true. Interrupt enablement and torus entry follow. PIT programming does not
+as two hexadecimal words, dimensions, pitch, depth, type, and direct-RGB field
+positions/widths. A specific rejection reason is logged on failure; binding
+success is logged only for DISPLAY_OK. Absent/rejected graphics cause a serial
+panic before STI, without assuming visible VGA text. Interrupt enablement and
+torus entry follow only a successful binding. See [framebuffer](framebuffer.md).
+PIT programming does not
 claim that a tick has already been received. Later animation remains silent.
 
 ```sh

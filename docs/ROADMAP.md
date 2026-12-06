@@ -8,7 +8,8 @@
 | 002 — Development baseline | Restored Multiboot handoff, boot ABI/x87 setup, Linux QEMU operation, and torus rendering |
 | 003 — Observability | Added bounded COM1 diagnostics, kernel logging, panic, and fatal exception reporting |
 | 004 — Interrupt infrastructure | Normalized frames, preserved register/selector/DF state, hardened PIC handling, and enforced integer-only handlers |
-| 005 — Build/development infrastructure | Implemented incremental dependency graph, developer commands, tool checks, tracked smoke harness, and project documentation; verification recorded, review pending |
+| 005 — Build/development infrastructure | Implemented incremental dependency graph, developer commands, tool checks, tracked smoke harness, and project documentation; verified and accepted |
+| 006 — Framebuffer hardening | Strict address/span/format/dimension validation, corrected GRUB color-union layout, bounded rendering and safe failure; host/QEMU verification, review pending |
 
 ## Candidates for architecture review
 
@@ -18,7 +19,8 @@ milestones are:
 1. Define physical-memory ownership using the Multiboot memory map, including
    reserved kernel, bootloader, module, and framebuffer ranges.
 2. Specify an allocator and paging design before implementing either.
-3. Harden supported framebuffer formats/addresses and platform assumptions.
+3. Validate the documented framebuffer/firmware contract on a specifically
+   identified physical machine after separate boot authorization.
 4. Expand reproducible exception/probe tests and emergency-fault handling.
 5. Establish a specific physical test machine and firmware/input/graphics
    compatibility plan before any hardware boot attempt.

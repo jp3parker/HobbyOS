@@ -27,7 +27,7 @@ enum gfx_color {
 };
 
 void gfx_initialize(void);
-bool gfx_bind_framebuffer(const struct gfx_framebuffer* framebuffer);
+enum display_status gfx_bind_framebuffer(const struct gfx_framebuffer* framebuffer);
 bool gfx_has_framebuffer(void);
 size_t gfx_width(void);
 size_t gfx_height(void);

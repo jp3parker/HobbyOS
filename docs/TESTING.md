@@ -6,9 +6,11 @@
 make doctor           # Full tool inventory, no installation
 make check            # Incremental build, existing host tests, QEMU smoke
 make test-build       # Isolated dependency regression tests
+make test-framebuffer-boot # Isolated malformed-handoff boots (slower)
 ```
 
-`make test` runs the Task 003 observability tests and Task 004 frame/PIC tests,
+`make test` runs the Task 003 observability tests, Task 004 frame/PIC tests,
+and Task 006 framebuffer tests,
 including their sanitizer checks, assembled-stub checks, and negative controls.
 The interrupt-reachable FP/SIMD checker also remains mandatory on every kernel
 link. ASan/UBSan remain enabled; existing LeakSanitizer exclusion is retained
@@ -68,6 +70,33 @@ failure. `--no-build` is for already-current outputs; normal users should use
 Make or the default direct build mode. `--timeout 0.1` exercises timeout cleanup.
 Fault-injection kernels belong in separate source/output copies, never the normal
 ISO. Existing Task 004 probes are test-only and are not linked automatically.
+
+## Framebuffer tests
+
+`sh tests/check-framebuffer.sh` compiles the actual display/graphics/TTY sources
+with ASan/UBSan against guarded mocked device memory. It tests valid 16/24/32-bit
+layouts, padding and boundary writes, failed-rebind revocation, overflow-safe
+address/span rejection, dimensions/capacity, unsupported types/depths, and malformed
+fields. A 120-byte raw handoff fixture verifies the GRUB color-union offsets.
+The exhaustive red width/position sweep has 65536 combinations; guarded pixel
+cases check every active/padding byte and both memory canaries. No real MMIO or
+port I/O occurs. These tests are included in make test/check.
+
+`make test-framebuffer-boot` builds in a disposable source copy. It checks source
+and shared-header incremental dependencies, then separately injects an address
+above 4 GiB, crossing span, missing mask, overlapping fields, wrong resolution,
+text type, and missing framebuffer flag. Serial must report the specific reason
+and panic; QMP must show stable CLI-HLT, IF clear, no ticks, and null framebuffer
+and VGA pointers. CPU traces reject unexpected exceptions/resets. Builds and
+QEMU waits are bounded; process groups and the source copy are cleaned up.
+Logs and result.json remain under .build/framebuffer-boot/. The copied normal
+source is restored and rebuilt before disposal; production source/ISO is never
+replaced by these test configurations. The optional suite uses the same Python,
+QEMU, cross-toolchain, and GRUB requirements as smoke; no GDB is required.
+
+The normal smoke test also requires the framebuffer metadata/RGB diagnostic
+messages before binding. See [framebuffer](framebuffer.md) for accepted formats,
+safe failure, arithmetic versus physical accessibility, and Dell preparation.
 
 ## Debugger and graphical/manual verification
 

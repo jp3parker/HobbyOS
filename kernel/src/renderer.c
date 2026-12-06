@@ -12,6 +12,9 @@ enum {
 	DISPLAY_SCALE = 2
 };
 
+_Static_assert(RENDER_WIDTH * DISPLAY_SCALE == DISPLAY_WIDTH, "Renderer/display width contract");
+_Static_assert(RENDER_HEIGHT * DISPLAY_SCALE == DISPLAY_HEIGHT, "Renderer/display height contract");
+
 struct projected_vertex { int x, y; float inv_z, u_over_z, v_over_z, light_over_z; };
 
 static struct projected_vertex projected_vertices[RENDERER_MAX_VERTICES];

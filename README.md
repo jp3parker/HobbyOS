@@ -46,10 +46,11 @@ make                 # Incremental libk + kernel build and sysroot staging
 make iso             # Build current kernel; regenerate ISO only when needed
 make run             # Graphical QEMU, COM1 on this terminal
 make debug           # Same ISO, paused CPU, GDB at 127.0.0.1:1234
-make test            # Existing observability and interrupt host tests
+make test            # Observability, interrupts, framebuffer host tests
 make smoke           # Bounded headless boot, ticks and displayed-frame checks
 make check           # Host tests plus smoke test
 make test-build      # Dependency regressions in a disposable source copy
+make test-framebuffer-boot # Isolated invalid-handoff boots and dependencies
 make clean           # Remove generated outputs, including retained smoke logs
 ```
 
@@ -92,5 +93,6 @@ the same tree are unsupported; use one parallel Make invocation or separate copi
 - [Roadmap](docs/ROADMAP.md)
 - [Boot assembly/C contract](docs/boot-contract.md)
 - [Interrupt and PIC contract](docs/interrupts.md)
+- [Framebuffer contract and Dell preparation](docs/framebuffer.md)
 - [Serial logging and panic APIs](docs/observability.md)
 - [Engineering instructions](AGENTS.md)
