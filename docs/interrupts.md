@@ -174,10 +174,9 @@ memory and the bounded serial transport. There is no recovery guarantee.
 ## Verification
 
 ```sh
-./clean.sh
-./iso.sh
-sh tests/check-interrupts.sh
-sh tests/check-observability.sh
+make
+make test
+make smoke
 ```
 
 Building now also requires Python 3 for the linked-code check. Host tests use

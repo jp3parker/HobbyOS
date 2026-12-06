@@ -114,13 +114,11 @@ true. Interrupt enablement and torus entry follow. PIT programming does not
 claim that a tick has already been received. Later animation remains silent.
 
 ```sh
-./clean.sh
-QEMU_DISPLAY=gtk ./qemu.sh -serial file:/tmp/hobbyos-serial.log
+make run QEMU_DISPLAY=gtk QEMU_ARGS='-serial file:/tmp/hobbyos-serial.log'
 ```
 
 For a host terminal, use `-serial stdio -monitor none`. For automation, use
-`QEMU_DISPLAY=none`, `-serial file:...`, and `-qmp stdio`. Select the GRUB entry
-through the monitor when necessary. `-serial null` tests a UART whose output
+`QEMU_DISPLAY=none`, `-serial file:...`, and `-qmp stdio`. GRUB selects the default entry automatically. `-serial null` tests a UART whose output
 is discarded; `-serial none` removes the UART entirely.
 
 Run host formatter and mocked-register tests from the repository root:
@@ -140,3 +138,6 @@ immediately before the torus call, built and booted each image, and restored
 `kernel.c` in a finally block. A final clean build and normal boot verified
 restoration. No intentional fault switch or enabled test path ships in normal
 kernel source.
+
+The Task 005 workflow runs these tests with `make test` and verifies normal
+serial/graphical execution with `make smoke`; see [testing](TESTING.md).

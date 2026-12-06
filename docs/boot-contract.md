@@ -70,11 +70,12 @@ The CR0/x87 policy follows Intel's initialization requirements in the
 From the repository root, with i686-elf tools, GRUB, xorriso, and QEMU on PATH:
 
 ```sh
-./clean.sh
-./qemu.sh
+make
+make run
 ```
 
-The launcher still builds the ISO before running it. Linux uses QEMU's
+Make builds the current ISO once before launching; unchanged outputs are reused.
+The shell entry points delegate to this workflow. Linux uses QEMU's
 default display backend; macOS retains `cocoa,zoom-to-fit=on`. Set
 `QEMU_DISPLAY=gtk`, `sdl`, or `none` to select an explicit backend. Additional
 launcher arguments pass through to QEMU, for example:
@@ -83,8 +84,8 @@ launcher arguments pass through to QEMU, for example:
 QEMU_DISPLAY=none ./qemu.sh -qmp stdio -serial none -no-reboot -no-shutdown
 ```
 
-The generated GRUB menu may require selecting the `myos` entry. Headless
-verification can send Enter through QMP's human-monitor command `sendkey ret`.
+GRUB now automatically boots the default entry without menu interaction.
+Use `make smoke` for bounded headless verification; see [testing](TESTING.md).
 
 ## Interrupt contract
 

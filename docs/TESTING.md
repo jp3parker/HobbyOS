@@ -1,0 +1,111 @@
+# Development verification
+
+## Routine commands
+
+```sh
+make doctor           # Full tool inventory, no installation
+make check            # Incremental build, existing host tests, QEMU smoke
+make test-build       # Isolated dependency regression tests
+```
+
+`make test` runs the Task 003 observability tests and Task 004 frame/PIC tests,
+including their sanitizer checks, assembled-stub checks, and negative controls.
+The interrupt-reachable FP/SIMD checker also remains mandatory on every kernel
+link. ASan/UBSan remain enabled; existing LeakSanitizer exclusion is retained
+because some sandbox/ptrace hosts cannot run it. Host tests clean their temporary
+directories on exit. Cross-tool executable overrides are propagated into tests.
+
+`make check` includes smoke and host tests; it does not perform physical hardware
+operations or enable production fault injections. `make test-build` is separate
+because it builds repeatedly in a temporary source copy. It verifies no-op
+builds/ISOs, kernel/libk/header changes, linker/configuration/flag changes,
+staged-file synchronization, and restoration. Logs remain under
+`.build/dependencies/`; the source copy and its child builds are removed.
+
+## Smoke test
+
+```sh
+make smoke
+python3 tests/smoke.py  # Also builds the current ISO when invoked directly
+```
+
+The tracked standard-library-only harness starts a fresh headless QEMU process
+group with serial capture and QMP over pipes. GRUB timeout/default configuration
+boots automatically. No GDB or network endpoint is needed for smoke testing.
+It verifies the current staged ELF against the symbol image and ISO manifest,
+checks ordered boot messages, rejects PANIC output or premature termination,
+then obtains two stopped-guest snapshots separated by continued execution.
+
+The snapshots read the existing PIT counter and framebuffer-ready flag through
+QMP using target nm symbols. Nonblack PPM screenshots must differ, and ticks
+must advance. CPU trace output is checked for post-boot exceptions/resets.
+This tests execution beyond the initial torus-entry message without adding
+timer/frame logging to production. No Pillow or third-party Python module is
+required. A stripped/renamed kernel will require adapting the symbol contract.
+
+The default boot/execution budget is 20 seconds plus bounded shutdown cleanup;
+a direct invocation allows up to 180 seconds for its separate build phase.
+Use `make smoke SMOKE_TIMEOUT=30` on a slower emulator. QMP waits are bounded.
+On success QEMU receives quit; failure/interruption attempts quit and falls back
+to process-group termination/kill with bounded waits. SIGINT/SIGTERM are handled;
+SIGKILL or host loss cannot run cleanup handlers.
+
+Every run prints its retained artifact directory under `.build/smoke/`, containing
+serial/stderr/QMP/CPU logs, screenshots when available, and result.json with
+status, errors, guest samples, and process-cleanup state. These are intentional
+diagnostic artifacts rather than leaked temporary resources. `make clean`
+removes them; save important evidence before cleaning.
+
+To verify the failure path without changing production source:
+
+```sh
+make iso
+python3 tests/smoke.py --no-build --expect EXPECTED_NEGATIVE_CONTROL
+```
+
+This must return nonzero and retain normal serial output plus the missing-text
+failure. `--no-build` is for already-current outputs; normal users should use
+Make or the default direct build mode. `--timeout 0.1` exercises timeout cleanup.
+Fault-injection kernels belong in separate source/output copies, never the normal
+ISO. Existing Task 004 probes are test-only and are not linked automatically.
+
+## Debugger and graphical/manual verification
+
+```sh
+make debug
+# In another terminal:
+gdb kernel/myos.kernel
+(gdb) target remote 127.0.0.1:1234
+(gdb) hbreak kernel_main
+(gdb) continue
+```
+
+QEMU starts with -S and a localhost GDB endpoint. Override the port with
+`make debug QEMU_GDB=127.0.0.1:2345`; exposing another interface is an explicit
+user choice. This uses the same optimized, symbol-bearing production image,
+not a separate fault or low-optimization build. Some locals may be optimized out.
+
+`make run` opens graphical QEMU with COM1 on the terminal and monitor disabled.
+Use QEMU_DISPLAY=gtk/sdl/cocoa as supported by the host, or explicit -serial/-monitor
+arguments through QEMU_ARGS or qemu.sh. Verify visible rotation and ordered serial
+output. Smoke screenshots provide headless evidence of the same graphical output.
+
+## Currently verified environment
+
+Linux Mint 22.3; GNU Make 4.3; Python 3.12.3; i686-elf GCC 15.3.0;
+GNU Binutils 2.47.20260726; GRUB utilities 2.12; xorriso 1.5.6;
+QEMU 8.2.2; host GCC 13.3.0 with ASan/UBSan; GDB 15.1.
+
+The target remains GNU C11, -O2 -g, -ffreestanding -Wall -Wextra, with
+-mgeneral-regs-only for interrupt-safe objects and x87 for renderer/trigonometry.
+-MD -MP includes system/staged header dependencies; -MMD would omit important
+sysroot headers. See the [GCC dependency-option documentation](https://gcc.gnu.org/onlinedocs/gcc/Preprocessor-Options.html).
+Other optimization/toolchain choices can expose additional indirect helper
+calls and deliberately fail the finite interrupt-call-graph check. Review that
+contract instead of bypassing it. Only the stated configuration is runtime-verified.
+
+GRUB i386-pc modules are required for the verified BIOS path. Optional EFI modules
+may affect ISO packaging, but native UEFI execution is not validated. On macOS,
+use GNU Make and matching cross/GRUB tools; current execution evidence is Linux.
+No claim of cross-host byte-for-byte reproducible ISOs is made: timestamps,
+absolute debug paths, and external tool versions can affect bytes.

@@ -1,3 +1,7 @@
 *.iso
 isodir
 sysroot
+/.build/
+*.iso.tmp
+__pycache__/
+*.pyc
