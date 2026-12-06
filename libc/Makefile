@@ -59,6 +59,9 @@ $(HOSTEDOBJS) \
 
 LIBK_OBJS=$(FREEOBJS:.o=.libk.o)
 
+# Formatter/string/stdio helpers may execute in interrupt context; trig may not.
+$(filter-out math/trig.libk.o,$(LIBK_OBJS)): LIBK_CFLAGS += -mgeneral-regs-only
+
 #BINARIES=libc.a libk.a # Not ready for libc yet.
 BINARIES=libk.a
 

@@ -86,11 +86,11 @@ QEMU_DISPLAY=none ./qemu.sh -qmp stdio -serial none -no-reboot -no-shutdown
 The generated GRUB menu may require selecting the `myos` entry. Headless
 verification can send Enter through QMP's human-monitor command `sendkey ret`.
 
-## Deferred interrupt contract
+## Interrupt contract
 
-The boot contract fixes boot-time calls only. ISR/IRQ stubs still lack general
-stack realignment, save only DS for all restored data selectors, and do not
-preserve x87/SIMD state. Task 003 realigns only the fatal C exception entry;
-see [kernel diagnostics](observability.md). Current timer/keyboard handlers do
-not perform floating-point work. Exception-frame fixes and ISR redesign remain
-deferred to Task 004; baseline execution does not establish their general correctness.
+Task 004 extends the same call-site alignment rule to both ISR and IRQ stubs,
+preserves DS/ES/FS/GS independently, and normalizes error-code frames. The
+interrupt call graph is integer-only, enforced by compiler flags and a linked
+disassembly check; it leaves the renderer's x87 state untouched. See the exact
+[interrupt architecture contract](interrupts.md) and [kernel diagnostics](observability.md).
+Multitasking, privilege transitions, and emergency fault stacks remain future work.

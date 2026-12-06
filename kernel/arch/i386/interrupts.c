@@ -1,40 +1,42 @@
-#include <stdint.h>
 #include <kernel/timer.h>
 #include <kernel/keyboard.h>
+#include <kernel/log.h>
 #include <kernel/panic.h>
+#include "interrupt_frame.h"
 #include "pic.h"
 
-struct register_frame {
-    uint32_t ds;
-    uint32_t edi, esi, ebp, esp, ebx, edx, ecx, eax;
-    uint32_t int_no;
-    uint32_t err_code;
-    uint32_t eip, cs, eflags, useresp, ss;
+static const char* const exception_names[32] = {
+    "Divide error", "Debug", "NMI", "Breakpoint", "Overflow", "BOUND range",
+    "Invalid opcode", "Device not available", "Double fault", "Coprocessor segment overrun",
+    "Invalid TSS", "Segment not present", "Stack fault", "General protection",
+    "Page fault", "Reserved", "x87 floating-point", "Alignment check", "Machine check",
+    "SIMD floating-point", "Virtualization", "Control protection", "Reserved", "Reserved",
+    "Reserved", "Reserved", "Reserved", "Reserved", "Hypervisor injection",
+    "VMM communication", "Security", "Reserved"
 };
 
-/* The old assembly stub has no stack-alignment contract. Realign this fatal
- * C boundary without changing the assembly frame (Task 004). No FP here. */
-__attribute__((force_align_arg_pointer))
-void isr_handler(struct register_frame* r) {
-    __asm__ volatile ("cli; cld" : : : "memory", "cc");
-    /* These modern/error-code exceptions are misdeclared by the old stubs.
-     * int_no is still in its fixed slot; subsequent CPU fields are not. */
-    if (r->int_no == 17U || r->int_no == 21U || r->int_no == 29U) {
-        kernel_panic("CPU exception vector=%u; unsupported frame layout; registers withheld", r->int_no);
-    }
-    kernel_panic("CPU exception vector=%u error=0x%08x eip=0x%08x flags=0x%08x",
-                 r->int_no, r->err_code, r->eip, r->eflags);
+void isr_handler(const struct interrupt_frame* frame) {
+    /* Assembly has already disabled IF, cleared DF and aligned the C call. */
+    uint32_t cr2 = 0;
+    if (frame->vector == 14U) __asm__ volatile ("movl %%cr2, %0" : "=r"(cr2));
+    const char* name = frame->vector < 32U ? exception_names[frame->vector] : "Unknown";
+    klog(LOG_PANIC, "CPU exception vector=%u (%s) error=0x%08x eip=0x%08x cs=0x%04x flags=0x%08x",
+         frame->vector, name, frame->error, frame->eip, frame->cs, frame->eflags);
+    klog(LOG_PANIC, "eax=0x%08x ebx=0x%08x ecx=0x%08x edx=0x%08x",
+         frame->eax, frame->ebx, frame->ecx, frame->edx);
+    klog(LOG_PANIC, "esi=0x%08x edi=0x%08x ebp=0x%08x esp=0x%08x",
+         frame->esi, frame->edi, frame->ebp, interrupt_frame_esp(frame));
+    klog(LOG_PANIC, "ds=0x%04x es=0x%04x fs=0x%04x gs=0x%04x",
+         frame->ds, frame->es, frame->fs, frame->gs);
+    if (frame->vector == 14U) klog(LOG_PANIC, "cr2=0x%08x", cr2);
+    kernel_panic("Fatal CPU exception; halted");
 }
 
-void irq_handler(struct register_frame* r) {
-
-    if (r->int_no == 32) {
-        timer_handle_irq();
-    }
-
-    if (r->int_no == 33) {
-        keyboard_handle_irq();
-    }
-
-    pic_send_eoi((uint8_t)(r->int_no - 32));
+void irq_handler(const struct interrupt_frame* frame) {
+    if (frame->vector < 32U || frame->vector > 47U) return;
+    uint8_t irq = (uint8_t)(frame->vector - 32U);
+    if (!pic_irq_is_real(irq)) return;
+    if (irq == 0) timer_handle_irq();
+    else if (irq == 1) keyboard_handle_irq();
+    pic_send_eoi(irq);
 }

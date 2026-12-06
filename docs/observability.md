@@ -88,24 +88,20 @@ a recursive panic halts immediately. The UART continues shifting queued output
 while the CPU is halted. There is no dependency on an interrupt-driven drain.
 No diagnostic can be guaranteed if the UART or readable memory/stack is lost.
 
-The fatal exception C entry clears DF and uses GCC's
-[`force_align_arg_pointer`](https://gcc.gnu.org/onlinedocs/gcc/x86-Function-Attributes.html)
-to realign this boundary before calling other C functions. Assembly stubs and
-their saved-frame layout remain unchanged. Actual exceptions with supported
-frames report vector, error code (zero for no-error-code exceptions), EIP, and
-EFLAGS. The code never reads the privilege-transition-only user ESP/SS fields.
+Task 004 moves DF clearing and stack alignment into the common assembly
+entries and preserves all data selectors independently. The shared normalized
+frame reports vector/name, error, EIP, CS, EFLAGS, GPRs, and derived ring-0 ESP;
+#PF additionally snapshots CR2. Error-code handling for #AC/#CP/#VC is corrected,
+so their old malformed-frame warnings are removed. Feature support is not
+implied. Arbitrary software `int n` calls are still not valid substitutes for
+architectural error-code exceptions. See [interrupts](interrupts.md) for exact
+offsets, processor assumptions, compiler enforcement, and validation.
 
-Vectors 17 (#AC), 21 (#CP), and 29 (#VC on applicable CPUs) have known or
-conditional error-code mismatches in the old stubs. For those vectors only the
-fixed vector slot is reported, with an unsupported-layout warning; error code,
-EIP, and flags are withheld. Arbitrary software `int n` calls are not valid
-substitutes for architectural error-code exceptions.
-
-General ISR/IRQ alignment, complete selector preservation, extended processor
-state preservation, dedicated emergency stacks, and robust double-fault/NMI
-handling remain Task 004 work. The panic/formatter/serial implementations use
-integer operations only. A broken stack, nested CPU fault, or NMI can still
-defeat fatal reporting. There is no exception recovery or reboot policy here.
+The interrupt call graph uses integer registers only; x87/SIMD state is not
+saved because handlers may not touch it. Emergency stacks, privilege transitions,
+and robust double-fault/NMI handling remain future work. A broken stack, nested
+CPU fault, or NMI can still defeat reporting. There is no exception recovery
+or reboot policy here.
 
 ## Boot order and QEMU capture
 

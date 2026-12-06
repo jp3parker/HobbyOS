@@ -68,6 +68,8 @@ static void idt_set_gate(uint8_t num, uint32_t base, uint16_t sel, uint8_t flags
 }
 
 void idt_install(void) {
+    /* 0x8E gates: present, DPL0, 32-bit interrupt gates (clear IF on entry). */
+    __asm__ volatile ("cli" : : : "memory");
     idtp.limit = (uint16_t)(sizeof(struct idt_entry) * 256 - 1);
     idtp.base = (uint32_t)&idt;
 

@@ -16,4 +16,9 @@ static inline void outb(uint16_t port, uint8_t val) {
     asm volatile("outb %0, %1" : : "a"(val), "Nd"(port));
 }
 
+/* Legacy PC POST port delay; used between 8259 initialization writes. */
+static inline void io_wait(void) {
+    outb(0x80, 0);
+}
+
 #endif

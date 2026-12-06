@@ -68,7 +68,7 @@ void kernel_arch_initialize(uint32_t multiboot_magic, uintptr_t multiboot_info) 
 	gdt_install();
 	klog(LOG_INFO, "GDT loaded");
 	idt_install();
-	klog(LOG_INFO, "IDT loaded; PIC remapped to 0x20/0x28");
+	klog(LOG_INFO, "IDT loaded; PIC remapped to 0x20/0x28 masks=0xfc/0xff");
 	timer_install();
 	klog(LOG_INFO, "PIT programmed for approximately 100 Hz");
 	gfx_initialize();

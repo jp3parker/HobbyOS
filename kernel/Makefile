@@ -46,6 +46,11 @@ src/torus.o \
 src/donut.o \
 src/kernel.o \
 
+# Everything except the three numerical renderer objects is integer-only.
+# This covers IRQ dispatch, keyboard -> gfx/tty, and exception -> panic/log.
+INTERRUPT_SAFE_OBJS=$(filter-out src/renderer.o src/torus.o src/donut.o,$(KERNEL_OBJS))
+$(INTERRUPT_SAFE_OBJS): CFLAGS += -mgeneral-regs-only
+
 OBJS=\
 $(ARCHDIR)/crti.o \
 $(ARCHDIR)/crtbegin.o \
@@ -67,9 +72,10 @@ $(ARCHDIR)/crtn.o \
 
 all: myos.kernel
 
-myos.kernel: $(OBJS) $(ARCHDIR)/linker.ld
+myos.kernel: $(OBJS) $(ARCHDIR)/linker.ld ../tests/check-interrupt-code.py
 	$(CC) -T $(ARCHDIR)/linker.ld -o $@ $(CFLAGS) $(LINK_LIST)
 	grub-file --is-x86-multiboot myos.kernel
+	python3 ../tests/check-interrupt-code.py $(HOST)-objdump myos.kernel
 
 $(ARCHDIR)/crtbegin.o $(ARCHDIR)/crtend.o:
 	OBJ=`$(CC) $(CFLAGS) $(LDFLAGS) -print-file-name=$(@F)` && cp "$$OBJ" $@
