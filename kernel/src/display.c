@@ -3,13 +3,16 @@
 #include <string.h>
 #include <kernel/display.h>
 #include <kernel/platform.h>
+#include <kernel/present.h>
+static enum present_mode requested_mode=PRESENT_U32, active_mode=PRESENT_U8;
+static enum present_fallback mode_reason;
 
 _Static_assert(DISPLAY_BACKBUFFER_CAPACITY <= SIZE_MAX, "Backbuffer must fit size_t");
 static bool display_ready;
 static struct gfx_framebuffer framebuffer;
 static uint32_t bytes_per_pixel, framebuffer_span, row_bytes;
 static volatile uint8_t* device_memory;
-static uint8_t backbuffer[DISPLAY_BACKBUFFER_CAPACITY];
+static _Alignas(16) uint8_t backbuffer[DISPLAY_BACKBUFFER_CAPACITY];
 
 /* Called only after all shifts have been bounded by field validation. */
 static uint32_t field_mask(uint8_t width, uint8_t position) {
@@ -85,6 +88,7 @@ void display_initialize(void) {
     display_ready = false;
     device_memory = NULL;
     bytes_per_pixel = framebuffer_span = row_bytes = 0U;
+    active_mode=PRESENT_U8;
 }
 
 enum display_status display_bind_framebuffer(const struct gfx_framebuffer* candidate) {
@@ -99,10 +103,15 @@ enum display_status display_bind_framebuffer(const struct gfx_framebuffer* candi
     /* The only address narrowing/pointer conversion follows successful validation. */
     device_memory = kernel_arch_framebuffer_pointer((uint32_t)framebuffer.address);
     display_ready = true;
+    active_mode=present_choose(requested_mode,&framebuffer,(uintptr_t)backbuffer,(uintptr_t)device_memory,&mode_reason);
     return DISPLAY_OK;
 }
 
 bool display_is_ready(void) { return display_ready; }
+bool display_get_framebuffer(struct gfx_framebuffer* result) {
+    if (!display_ready || result == NULL) return false;
+    *result = framebuffer; return true;
+}
 size_t display_width(void) { return display_ready ? framebuffer.width : 0U; }
 size_t display_height(void) { return display_ready ? framebuffer.height : 0U; }
 
@@ -110,8 +119,21 @@ void display_clear(void) {
     if (display_ready) memset(backbuffer, 0, framebuffer_span);
 }
 
+#ifdef HOBBYOS_PERF
+void display_select_present(enum present_mode requested) {
+    requested_mode=requested;
+    active_mode=present_choose(requested,&framebuffer,(uintptr_t)backbuffer,(uintptr_t)device_memory,&mode_reason);
+}
+#endif
+enum present_mode display_present_requested(void) { return requested_mode; }
+enum present_mode display_present_active(void) { return active_mode; }
+enum present_fallback display_present_reason(void) { return mode_reason; }
 void display_present(void) {
     if (!display_ready) return;
+    if(active_mode!=PRESENT_U8) {
+        if(present_copy(active_mode,device_memory,framebuffer_span,backbuffer,sizeof(backbuffer),row_bytes,framebuffer.pitch,framebuffer.height)) return;
+        active_mode=PRESENT_U8; mode_reason=PRESENT_REQUIRE_ALIGNMENT;
+    }
     /* Byte-wide volatile stores preserve MMIO accesses, including unaligned
      * apertures. Do not memcpy to device memory or touch device row padding.
      * This is not cache-policy programming or a hardware write-combining fence. */

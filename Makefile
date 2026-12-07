@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := all
 include mk/config.mk
-.PHONY: all build headers libk kernel iso run debug test smoke check test-build test-framebuffer-boot doctor clean
+.PHONY: all build headers libk kernel iso run debug test smoke check test-build test-framebuffer-boot perf-smoke present-smoke doctor clean
 all: kernel
 build: all
 headers:
@@ -22,9 +22,14 @@ test: all
 	sh tests/check-observability.sh
 	sh tests/check-interrupts.sh
 	sh tests/check-framebuffer.sh
+	sh tests/check-perf.sh
 smoke: iso
 	@$(PYTHON) tests/smoke.py --no-build
 check: test smoke
+perf-smoke: iso
+	@$(PYTHON) tests/check-perf-runtime.py
+present-smoke: iso
+	@$(PYTHON) tests/check-present-runtime.py
 test-build:
 	@$(PYTHON) tests/check-build.py
 test-framebuffer-boot:

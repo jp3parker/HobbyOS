@@ -13,9 +13,10 @@ def main():
         raise ValueError('ISO output must be a regular file: ' + str(image))
     kernel = setting('SYSROOT', ROOT / 'sysroot') / os.environ.get('BOOTDIR', '/boot').lstrip('/') / 'myos.kernel'
     copy_if_changed(kernel, directory / 'boot/myos.kernel')
-    copy_if_changed(ROOT / 'boot/grub.cfg', directory / 'boot/grub/grub.cfg')
+    configuration = ROOT / ('boot/grub-perf.cfg' if os.environ.get('PERF') == '1' else 'boot/grub.cfg')
+    copy_if_changed(configuration, directory / 'boot/grub/grub.cfg')
     command = os.environ.get('GRUB_MKRESCUE', 'grub-mkrescue')
-    state = {'kernel': digest(kernel), 'config': digest(ROOT / 'boot/grub.cfg'),
+    state = {'kernel': digest(kernel), 'config': digest(configuration), 'config_path': str(configuration),
              'generator': digest(__file__), 'tool': tool_identity(command),
              'xorriso': tool_identity('xorriso'), 'flags': os.environ.get('GRUB_FLAGS', ''),
              'epoch': os.environ.get('SOURCE_DATE_EPOCH'), 'directory': str(directory), 'image': str(image)}

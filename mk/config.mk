@@ -26,6 +26,18 @@ GDB ?= gdb
 CFLAGS ?= -O2 -g
 CPPFLAGS ?=
 LDFLAGS ?=
+PERF ?= 0
+ifeq ($(PERF),0)
+else ifeq ($(PERF),1)
+else
+$(error PERF must be 0 or 1)
+endif
+ifeq ($(PERF),1)
+BUILD_DIR ?= $(ROOT_DIR)/.build/perf
+SYSROOT ?= $(ROOT_DIR)/.build/perf/sysroot
+ISO_DIR ?= $(ROOT_DIR)/.build/perf/isodir
+ISO_IMAGE ?= $(ROOT_DIR)/myos-perf.iso
+endif
 BUILD_DIR ?= $(ROOT_DIR)/.build
 SYSROOT ?= $(ROOT_DIR)/sysroot
 ISO_DIR ?= $(ROOT_DIR)/isodir
@@ -42,5 +54,6 @@ BOOTDIR ?= /boot
 TARGET_CPPFLAGS = --sysroot=$(SYSROOT) -isystem =$(INCLUDEDIR)
 export ROOT_DIR HOST CC AR AS LD OBJDUMP NM READELF HOST_CC PYTHON MAKE
 export GRUB_FILE GRUB_MKRESCUE GRUB_FLAGS QEMU QEMU_ARGS QEMU_GDB GDB
+export PERF
 export CFLAGS CPPFLAGS LDFLAGS BUILD_DIR SYSROOT ISO_DIR ISO_IMAGE
 export PREFIX INCLUDEDIR LIBDIR BOOTDIR

@@ -4,9 +4,10 @@
 
 The current kernel uses the linear framebuffer supplied by GRUB Multiboot 1.
 It does not select a hardware video mode, discover a GPU, or allocate/map an
-aperture. The verified runtime environment is QEMU's BIOS PC with a
-1024x768x32 direct-RGB framebuffer. Alternative formats below are host-tested;
-they have not been verified on physical hardware.
+aperture. QEMU's BIOS PC has measured 1024x768x32 direct-RGB metadata. The lead
+developer also supplied Dell metadata (1024x768x32, pitch 4096, address
+0xE0000000) and physical U8/U16/U32/REP32 A/B results. The formats below are host-tested,
+without format-specific physical measurements. See [hardware](HARDWARE.md).
 
 | Property | Accepted contract |
 | --- | --- |
@@ -72,11 +73,18 @@ untouched. Every offset fits the validated device span and static backbuffer.
 These APIs assume serialized foreground use, as in the existing single-CPU demo;
 concurrent rebind/presentation is unsupported.
 
-Device stores use a volatile byte pointer, including for unaligned bases/rows.
+Production requests volatile U32 stores for aligned RGB32, with original byte
+stores for incompatible alignments and 16/24-bit formats.
 Compiler memory barriers bracket presentation; ordinary memcpy is never used for
 device writes. These constrain compiler optimization, not cache policy, CPU
 write-combining completion, or GPU synchronization. See [GCC volatile semantics](https://gcc.gnu.org/onlinedocs/gcc/Volatiles.html).
-No PAT/MTRR/cache changes or acceleration are introduced.
+No PAT/MTRR/cache changes or acceleration are introduced. Task 007C adds
+explicit experimental widths; Task 007D promotes scalar U32 to the compatible
+production path while retaining U8 fallback and instrumented controls. See
+[presentation experiments](framebuffer-experiments.md). The optional
+[performance experiment](performance.md) brackets the unchanged presentation
+call with serialized timestamps; that changes measurement overhead, not cache policy or the number of presentations per frame. Explicit experimental overrides remain labeled in PERF=1. See the
+[final policy](framebuffer-results.md).
 
 Arithmetic validation cannot prove that a physical range is present, writable,
 owned by the GPU, or safe to access. The kernel trusts GRUB's handoff and the
@@ -104,16 +112,18 @@ or a silent halt; no visible on-screen error is promised.
 
 ## Preparing a Dell test
 
-No physical boot has been attempted. Before authorizing a separate hardware test,
-record the exact Dell model, CPU, BIOS/UEFI revision and settings, available
-legacy BIOS/CSM support, Secure Boot state, GPU (integrated/discrete), display
+The first Dell Inspiron 660 boot succeeded on December 6, 2026; see the
+[reference hardware record](HARDWARE.md). It establishes visible animation, not
+measured framebuffer metadata or final firmware settings. For a separately
+authorized follow-up, retain the recorded model/CPU/BIOS and confirm settings,
+available legacy BIOS/CSM support, Secure Boot state, GPU (integrated/discrete), display
 connector, and monitor. Confirm GRUB can supply a supported 1024x768 direct-RGB
 mode with the required pitch/masks and an aperture fully below 4 GiB. GOP/BGRT
 or a high-address aperture does not establish compatibility with this IA-32
 Multiboot 1 kernel.
 
-The verified handoff is legacy BIOS GRUB i386-pc, protected-mode ring 0, flat
-addressing, and legacy PIC/PIT. Optional EFI content in an ISO does not establish
+The instrumented QEMU handoff is legacy BIOS GRUB i386-pc, protected-mode ring 0,
+flat addressing, and legacy PIC/PIT. Optional EFI content in an ISO does not establish
 native UEFI support. A UEFI-only machine requires a separately verified loader
 and mode/firmware contract; Secure Boot is unverified. No firmware setting should
 be changed as part of this task.

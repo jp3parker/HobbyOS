@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+#define TIMER_INPUT_HZ 1193182U
+#define TIMER_DIVISOR (TIMER_INPUT_HZ / 100U)
+
 void timer_install(void);
 void timer_handle_irq(void);
 uint32_t timer_ticks(void);

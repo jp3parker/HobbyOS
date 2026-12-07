@@ -4,10 +4,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <kernel/display.h>
+#include <kernel/present.h>
 #include <kernel/multiboot.h>
 
 enum { GUARD = 64 };
-static uint8_t device[DISPLAY_BACKBUFFER_CAPACITY + GUARD * 2];
+static _Alignas(16) uint8_t device[DISPLAY_BACKBUFFER_CAPACITY + GUARD * 2];
 static uint32_t expected_address;
 static unsigned int mappings, rejections, formats;
 
@@ -56,6 +57,9 @@ static void exercise(struct gfx_framebuffer candidate, uint32_t color, uint32_t 
     memset(device, 0xCD, sizeof(device));
     assert(display_validate_framebuffer(&candidate) == DISPLAY_OK);
     assert(gfx_bind_framebuffer(&candidate) == DISPLAY_OK);
+    assert(display_present_requested()==PRESENT_U32);
+    bool aligned=(candidate.address%4==0 && candidate.pitch%4==0);
+    assert(display_present_active()==(candidate.bits_per_pixel==32 && aligned ? PRESENT_U32:PRESENT_U8));
     assert(display_width() == DISPLAY_WIDTH && display_height() == DISPLAY_HEIGHT);
     uint32_t pitch = candidate.pitch;
     uint32_t bytes = candidate.bits_per_pixel / 8U;

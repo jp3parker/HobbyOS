@@ -4,13 +4,10 @@
 
 #include "io.h"
 
-#define PIT_FREQUENCY 100U
-#define PIT_INPUT_CLOCK 1193182U
-
 static volatile uint32_t timer_tick_count = 0;
 
 void timer_install(void) {
-    uint32_t divisor = PIT_INPUT_CLOCK / PIT_FREQUENCY;
+    uint32_t divisor = TIMER_DIVISOR;
 
     outb(0x43, 0x36);
     outb(0x40, (uint8_t)(divisor & 0xFF));

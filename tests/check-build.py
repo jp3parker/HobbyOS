@@ -34,6 +34,7 @@ try:
         environment = os.environ.copy()
         for name in ('ROOT_DIR','BUILD_DIR','SYSROOT','ISO_DIR','ISO_IMAGE','MAKEFLAGS','MFLAGS','MAKELEVEL','MAKEOVERRIDES','GNUMAKEFLAGS','MAKEFILES'):
             environment.pop(name, None)
+        environment['PERF'] = '0' # baseline probes start in production even under a PERF=1 caller
         counter = 0
         def run(label, *arguments):
             global counter
@@ -133,6 +134,41 @@ try:
         before = snapshot(root); after = run('final-unchanged')
         assert not changed(before,after)
         note('restored isolated build is stable', [])
+        run('production-before-perf', 'PERF=0', 'iso')
+        production_hash = digest(root/'myos.iso')
+        before = snapshot(root)
+        after = run('perf-enabled', 'PERF=1', 'iso')
+        assert changed(before,after)
+        assert (root/'myos-perf.iso').is_file() and digest(root/'myos.iso') == production_hash
+        def has_profiler():
+            return ' perf_initialize' in subprocess.check_output([environment.get('NM','i686-elf-nm'), str(root/'kernel/myos.kernel')], text=True)
+        assert has_profiler()
+        assert digest(root/'kernel/myos.kernel') == digest(root/'.build/perf/isodir/boot/myos.kernel')
+        perf_time = (root/'myos-perf.iso').stat().st_mtime_ns
+        before = snapshot(root); after = run('perf-unchanged', 'PERF=1', 'iso')
+        assert not changed(before,after) and (root/'myos-perf.iso').stat().st_mtime_ns == perf_time
+        config = root/'boot/grub-perf.cfg'; original_config=config.read_bytes()
+        kernel_time=(root/'kernel/myos.kernel').stat().st_mtime_ns
+        before=snapshot(root); config.write_bytes(original_config+b'\n# ISO dependency probe\n')
+        after=run('perf-grub-config','PERF=1','iso')
+        assert not changed(before,after) and kernel_time==(root/'kernel/myos.kernel').stat().st_mtime_ns
+        assert (root/'myos-perf.iso').stat().st_mtime_ns!=perf_time
+        assert config.read_bytes()==(root/'.build/perf/isodir/boot/grub/grub.cfg').read_bytes()
+        config.write_bytes(original_config);run('restore-perf-grub-config','PERF=1','iso')
+        perf_hash = digest(root/'myos-perf.iso')
+        before = snapshot(root); after = run('perf-disabled', 'PERF=0', 'iso')
+        assert changed(before,after) and not has_profiler()
+        normal_symbols=subprocess.check_output([environment.get('NM','i686-elf-nm'),str(root/'kernel/myos.kernel')],text=True)
+        assert ' present_copy' in normal_symbols
+        assert ' present_arch_rep32' not in normal_symbols and ' present_parse' not in normal_symbols
+        assert ' perf_clock_read' not in normal_symbols and ' font_draw_text' not in normal_symbols
+        assert (root/'isodir/boot/grub/grub.cfg').read_bytes()==(root/'boot/grub.cfg').read_bytes()
+        assert digest(root/'myos-perf.iso') == perf_hash
+        assert digest(root/'kernel/myos.kernel') == digest(root/'sysroot/boot/myos.kernel')
+        before = snapshot(root); after = run('production-unchanged-after-perf', 'PERF=0', 'iso')
+        assert not changed(before,after)
+        note('PERF switching, distinct ISOs, no stale profiling symbols, stable unchanged builds', [])
+
     (artifacts/'result.json').write_text(json.dumps({'passed':True,'cases':results,'temporary_source_removed':not root.exists()},indent=2)+'\n')
 except (AssertionError, OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
     (artifacts/'result.json').write_text(json.dumps({'passed':False,'error':repr(error),'cases':results},indent=2)+'\n')

@@ -117,7 +117,10 @@ success is logged only for DISPLAY_OK. Absent/rejected graphics cause a serial
 panic before STI, without assuming visible VGA text. Interrupt enablement and
 torus entry follow only a successful binding. See [framebuffer](framebuffer.md).
 PIT programming does not
-claim that a tick has already been received. Later animation remains silent.
+claim that a tick has already been received. Production animation remains silent.
+The explicitly selected PERF=1 experiment adds startup capability/calibration
+logs and aggregate region summaries about once per second, with REPORT cost
+measured separately. No per-frame/IRQ log is added; see [performance](performance.md).
 
 ```sh
 make run QEMU_DISPLAY=gtk QEMU_ARGS='-serial file:/tmp/hobbyos-serial.log'

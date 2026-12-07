@@ -10,7 +10,7 @@ make test-framebuffer-boot # Isolated malformed-handoff boots (slower)
 ```
 
 `make test` runs the Task 003 observability tests, Task 004 frame/PIC tests,
-and Task 006 framebuffer tests,
+Task 006 framebuffer tests, and Task 007A performance/font tests,
 including their sanitizer checks, assembled-stub checks, and negative controls.
 The interrupt-reachable FP/SIMD checker also remains mandatory on every kernel
 link. ASan/UBSan remain enabled; existing LeakSanitizer exclusion is retained
@@ -98,6 +98,48 @@ The normal smoke test also requires the framebuffer metadata/RGB diagnostic
 messages before binding. See [framebuffer](framebuffer.md) for accepted formats,
 safe failure, arithmetic versus physical accessibility, and Dell preparation.
 
+## Performance instrumentation
+
+```sh
+make test
+make check
+make test-build        # Includes PERF 0/1 switching and ISO preservation probes
+make PERF=1 check
+make PERF=1 perf-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+```
+
+check-perf.sh adds ASan/UBSan tests for exact overflow-safe conversions, aggregation,
+PIT wrap, bounded calibration failure, CPUID/MSR gating, rates, overlay formatting,
+and guarded font output in all accepted depths. Architecture reads are mocked in
+host tests; this does not assert physical measurements. perf-smoke adds a 12-second
+QEMU sample interval and checks complete serial snapshots against their rate,
+count, total and byte formulas. It reuses smoke's bounded QMP/process cleanup and
+retains perf-result.json with the command, measurements and consistency result.
+Production no-op hooks and separate named ISOs are checked by the dependency suite.
+
+For an unsupported-TSC runtime check, build the instrumented ISO first, then use
+make PERF=1 smoke with QEMU='qemu-system-i386 -accel tcg -cpu max,tsc=off -smp 1'.
+Serial/overlay must report coarse PIT fallback; fast stages/bandwidth may be zero
+or N/A. The extended perf-smoke test deliberately requires a calibrated TSC.
+See [performance](performance.md) for limitations, overhead and Computer B capture.
+
+## Task 007C presentation experiments
+
+make test/check also run 468 guarded byte-equivalence row/tail cases, real display
+integration for accepted depths and fallback modes, read-only source/guard pages,
+MTRR decoding/segmentation/overlap and expanded calibration rejection fixtures.
+No existing sanitizer/negative control is removed. make PERF=1 present-smoke boots
+all four GRUB entries from one ISO, verifies selected modes and retains a
+comparison.json plus extended per-run results/screenshots. Its QMP keyboard timing
+is bounded; a missed menu selection fails the expected-mode assertion. Existing
+smoke adds an optional --boot-entry 0..3 (or SMOKE_BOOT_ENTRY) without changing
+normal selection behavior. Production menu remains unchanged.
+
+Use the exact explicit TCG command and physical protocol in
+[framebuffer experiments](framebuffer-experiments.md). Compare only matching
+selected/active modes, byte counts and timing sources. Detailed cache pages are
+read-only; a default UC field is not proof of effective framebuffer type.
+
 ## Debugger and graphical/manual verification
 
 ```sh
@@ -138,3 +180,16 @@ may affect ISO packaging, but native UEFI execution is not validated. On macOS,
 use GNU Make and matching cross/GRUB tools; current execution evidence is Linux.
 No claim of cross-host byte-for-byte reproducible ISOs is made: timestamps,
 absolute debug paths, and external tool versions can affect bytes.
+
+## Task 007D production policy verification
+
+Production make check requires ordered boot diagnostics selecting U32 and samples
+active_mode=2 during continued animation. Existing framebuffer sanitizer/guard
+cases now exercise the normal compiled U32 default and assert U8 fallback for
+16/24-bit formats and unaligned addresses. Instrumented equality tests and all
+four same-ISO GRUB smoke selections remain enabled. Build switching also asserts
+that production links the scalar copier but no profiler, font, parser or REP32
+helper. No existing test or interrupt negative control is removed.
+
+See [final policy/results](framebuffer-results.md) for physical validation and
+how external production cadence observations differ from instrumented timing.

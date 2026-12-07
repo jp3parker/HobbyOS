@@ -5,6 +5,7 @@
 #include <kernel/renderer.h>
 #include <kernel/timer.h>
 #include <kernel/torus.h>
+#include <kernel/perf.h>
 
 enum {
 	TORUS_MAJOR_SEGMENTS = 64,
@@ -25,6 +26,7 @@ static uint32_t donut_material(float u, float v, float light) {
 }
 
 void donut_demo_run(void) {
+	perf_initialize();
 	float x_angle = 0.65f;
 	float y_angle = 0.0f;
 	float z_angle = 0.0f;
@@ -46,14 +48,18 @@ void donut_demo_run(void) {
 
 	renderer_initialize();
 	for (;;) {
+		perf_frame_begin();
 		renderer_render_mesh(&torus, x_angle, y_angle, z_angle, donut_material);
 		x_angle += 0.012f;
 		y_angle += 0.035f;
 		z_angle += 0.018f;
 		next_frame += 2U;
+		uint64_t wait_start = perf_begin();
 		timer_wait_until(next_frame);
+		perf_end(PERF_WAIT, wait_start);
 		if ((int32_t)(next_frame - timer_ticks()) < -2) {
 			next_frame = timer_ticks();
 		}
+		perf_frame_end();
 	}
 }

@@ -8,6 +8,7 @@
 #include <kernel/timer.h>
 #include <kernel/log.h>
 
+#include <kernel/present.h>
 #include "gdt.h"
 #include "idt.h"
 
@@ -49,6 +50,18 @@ static bool bind_multiboot_framebuffer(uint32_t multiboot_magic, uintptr_t multi
         klog(LOG_ERROR, "Framebuffer binding rejected: %s", display_status_string(status));
         return false;
     }
+#ifdef HOBBYOS_PERF
+    enum present_mode requested=PRESENT_U8;
+    if((info->flags&MULTIBOOT_INFO_FLAG_CMDLINE) && info->cmdline) {
+        /* Trusted loader pointer, bounded scan and no IA-32 address wrap. */
+        uint64_t available=UINT64_C(0x100000000)-info->cmdline;
+        size_t limit=available<160 ? (size_t)available:160;
+        requested=present_parse((const char*)(uintptr_t)info->cmdline,limit);
+    }
+    display_select_present(requested);
+#endif
+    klog(LOG_INFO,"PRESENT requested=%s active=%s reason=%s",present_name(display_present_requested()),
+         present_name(display_present_active()),present_fallback_name(display_present_reason()));
     klog(LOG_INFO, "Framebuffer bound");
     return true;
 }

@@ -5,6 +5,7 @@
 #include <kernel/gfx.h>
 #include <kernel/mesh.h>
 #include <kernel/renderer.h>
+#include <kernel/perf.h>
 
 enum {
 	RENDER_WIDTH = 512,
@@ -83,6 +84,7 @@ void renderer_render_mesh(const struct mesh* mesh,
 	if (mesh->vertices == NULL || mesh->triangles == NULL) return;
 	if (mesh->vertex_count > RENDERER_MAX_VERTICES) return;
 
+	uint64_t stage_start = perf_begin();
 	const float sx = sinf(x_angle);
 	const float cx = cosf(x_angle);
 	const float sy = sinf(y_angle);
@@ -115,8 +117,12 @@ void renderer_render_mesh(const struct mesh* mesh,
 		projected_vertices[i].light_over_z = (0.18f + (diffuse > 0.0f ? diffuse : 0.0f)) * inv_z;
 	}
 
+	perf_end(PERF_TRANSFORM, stage_start);
+	stage_start = perf_begin();
 	gfx_clear();
 	for (size_t i = 0; i < RENDER_WIDTH * RENDER_HEIGHT; ++i) depth_buffer[i] = 0.0f;
+	perf_end(PERF_CLEAR, stage_start);
+	stage_start = perf_begin();
 	for (size_t i = 0; i < mesh->triangle_count; ++i) {
 		const struct mesh_triangle* triangle = &mesh->triangles[i];
 		if (triangle->a >= mesh->vertex_count
@@ -129,5 +135,9 @@ void renderer_render_mesh(const struct mesh* mesh,
 			&projected_vertices[triangle->c],
 			material);
 	}
+	perf_end(PERF_RASTER, stage_start);
+	perf_overlay_draw();
+	stage_start = perf_begin();
 	gfx_present();
+	perf_end(PERF_PRESENT, stage_start);
 }

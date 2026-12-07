@@ -3,8 +3,9 @@
 HobbyOS targets i686 protected mode with an x87 FPU. The Multiboot 1
 bootloader must enter at ring 0 with flat 32-bit segments, paging disabled,
 and A20 enabled. The kernel relies on that initial segment environment until
-`kernel_arch_initialize` installs its GDT. CPU feature discovery, SSE, and
-alternate entry protocols are outside this contract.
+`kernel_arch_initialize` installs its GDT. Optional PERF=1 CPUID/TSC/cache
+diagnostics occur later in foreground C after interrupt enablement; they do not
+change this entry contract. SSE and alternate entry protocols remain outside it.
 
 ## Handoff and initial processor state
 

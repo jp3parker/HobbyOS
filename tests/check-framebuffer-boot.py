@@ -40,6 +40,7 @@ def main():
             env = os.environ.copy()
             for name in ('ROOT_DIR','BUILD_DIR','SYSROOT','ISO_DIR','ISO_IMAGE','MAKEFLAGS','MFLAGS','MAKELEVEL','MAKEOVERRIDES','GNUMAKEFLAGS','MAKEFILES'):
                 env.pop(name, None)
+            env['PERF'] = '0' # malformed-handoff probes always use the production configuration
             def build(label, goal):
                 with (artifacts / (label + '-build.log')).open('w') as log:
                     process = subprocess.Popen([env.get('MAKE','make'), '-j2', goal], cwd=root, env=env,

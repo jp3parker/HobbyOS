@@ -24,7 +24,7 @@ to 1024x768. Torus mesh generation, transformations, shading, rasterization, and
 frame presentation run in the foreground. PIT ticks pace the animation; no
 per-frame production logging is added for testing. Only 1024x768 with validated
 16/24/32-bit RGB fields, pitch, and a complete IA-32 address span is accepted.
-Byte-wide volatile device stores preserve active pixels and leave row padding
+Production U32 stores (with byte-store fallback) preserve active pixels and leave row padding
 untouched. An absent/rejected framebuffer panics over serial before STI, with
 no assumed VGA fallback. See the [framebuffer contract](framebuffer.md).
 
@@ -34,6 +34,20 @@ shared by serial logging and the compatibility printf interface (its graphics
 text sink currently drops output). Hosted
 libc, system calls, filesystems, storage/network/USB drivers, a scheduler, and
 userspace are absent.
+
+## Optional performance experiment
+
+PERF=1 adds foreground-only serialized, capability-checked TSC timing, bounded
+PIT calibration with coarse fallback, static named-region statistics, read-only
+CPU/cache diagnostics and an embedded bitmap overlay. Rendering algorithms, rotation increments and pacing remain unchanged.
+The default build compiles out timing hooks and links no profiler objects.
+See [performance](performance.md) for stage boundaries, units, overhead,
+configuration switching and the physical measurement protocol.
+
+Task 007C adds opt-in presentation-width selections in a shared instrumented
+GRUB menu, on-screen calibration attempt records and rotating raw variable MTRRs.
+Task 007D promotes aligned RGB32 U32 stores to production, preserving the byte
+fallback; effective physical aperture type is not completely verified. See [experiments](framebuffer-experiments.md).
 
 ## Build graph
 
@@ -57,5 +71,29 @@ guarantee of byte-identical artifacts across hosts, paths, or tool versions.
 
 The current hardware and ABI details remain in [boot](boot-contract.md),
 [interrupts](interrupts.md), [framebuffer](framebuffer.md), and
-[observability](observability.md). Physical
-hardware, Secure Boot, and native UEFI execution remain unverified.
+[observability](observability.md).
+
+## Physical execution evidence
+
+On December 6, 2026, the lead developer booted the existing hybrid GRUB ISO
+from USB on a Dell Inspiron 660 (Core i5-3330, Intel HD Graphics 2500, motherboard
+HDMI). The torus remained visibly animated for several minutes; developer-supplied
+video accompanies the report. This demonstrates integrated boot/render/display
+progress on that configuration, with substantially slower animation than QEMU.
+It does not independently measure PIT frequency, framebuffer metadata, cache
+configuration, frame rate, or keyboard functionality. No physical serial log was
+captured, and the final firmware boot mode/settings are unconfirmed. Native UEFI,
+Secure Boot, SMP operation, USB input, and general platform compatibility are not
+established. See [hardware reference #001](HARDWARE.md) for the observation versus
+inference boundary, remaining limitations, and proposed performance investigation.
+
+The later Task 007A physical run supplied for Task 007C remained stable at least
+five minutes, around 5.31 FPS. PIT-fallback timing assigns about 96.4% of frame
+time to presentation. TSC calibration failed; short regions lack precise
+microsecond accuracy. The default MTRR field is UC, while effective framebuffer
+type remains unknown. See the full [physical record and experiments](framebuffer-experiments.md).
+
+Task 007D concludes the initial performance investigation after physical A/B
+testing: U32 and REP32 both gave about 19.06 FPS versus U8 at about 5.31 FPS.
+Scalar U32 is the compatible RGB32 production default, with no profiler overhead.
+See [final results and console recommendations](framebuffer-results.md).

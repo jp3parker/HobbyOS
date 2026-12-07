@@ -7,8 +7,15 @@ torus. Independent bounded COM1 logging and fatal exception diagnostics support
 development. There is no allocator, paging, scheduler, userspace, filesystem,
 USB stack, or shell.
 
-Verification currently targets QEMU's conventional BIOS PC environment. Physical
-Dell/Intel hardware, native UEFI boot, and Secure Boot have not been validated.
+The lead developer successfully booted the hybrid ISO from USB on a Dell
+Inspiron 660 on December 6, 2026, with the torus animating for several minutes.
+Animation was substantially slower than QEMU. Later PIT-fallback measurements
+identify presentation as the dominant region; physical A/B testing now supports aligned RGB32 U32 presentation, improving
+reported FPS from about 5.31 to 19.06 on that machine.
+Routine automated verification continues to target QEMU's BIOS PC environment.
+See [reference hardware #001](docs/HARDWARE.md) for the reported configuration,
+evidence limits, and safe removable-media procedure. The final physical boot
+mode/settings were not confirmed; native UEFI and Secure Boot remain unvalidated.
 
 ## Prerequisites
 
@@ -51,8 +58,17 @@ make smoke           # Bounded headless boot, ticks and displayed-frame checks
 make check           # Host tests plus smoke test
 make test-build      # Dependency regressions in a disposable source copy
 make test-framebuffer-boot # Isolated invalid-handoff boots and dependencies
+make PERF=1 iso      # Experimental profiler/overlay: myos-perf.iso
+make PERF=1 perf-smoke # Extended performance sampling and consistency checks
+make PERF=1 present-smoke # All four copy modes, same ISO and GRUB menu
 make clean           # Remove generated outputs, including retained smoke logs
 ```
+
+Performance instrumentation is off by default. See [performance](docs/performance.md)
+for timestamp/calibration limits, exact QEMU settings, artifact selection and
+Computer B measurement instructions. Physical PIT-fallback measurements now identify presentation as the dominant
+region; see [Task 007C experiments](docs/framebuffer-experiments.md). U32 is now the compatible production default with U8 fallback; full effective
+physical memory-type verification remains incomplete.
 
 The default `make` neither cleans nor launches QEMU. `make check` supports `-j`;
 the shared kernel prerequisite is built once. GRUB automatically boots the first
@@ -89,6 +105,9 @@ the same tree are unsupported; use one parallel Make invocation or separate copi
 ## Architecture and project guidance
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Final framebuffer policy and physical results](docs/framebuffer-results.md)
+- [Performance instrumentation](docs/performance.md)
+- [Physical hardware results and open investigations](docs/HARDWARE.md)
 - [Testing, toolchain, and debugging](docs/TESTING.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Boot assembly/C contract](docs/boot-contract.md)

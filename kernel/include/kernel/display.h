@@ -50,6 +50,8 @@ const char* display_status_string(enum display_status status);
 void display_initialize(void);
 enum display_status display_bind_framebuffer(const struct gfx_framebuffer* framebuffer);
 bool display_is_ready(void);
+/* Copy validated metadata only; no pointer exposure or MMIO. */
+bool display_get_framebuffer(struct gfx_framebuffer* result);
 size_t display_width(void);
 size_t display_height(void);
 void display_clear(void);

@@ -10,21 +10,30 @@
 | 004 — Interrupt infrastructure | Normalized frames, preserved register/selector/DF state, hardened PIC handling, and enforced integer-only handlers |
 | 005 — Build/development infrastructure | Implemented incremental dependency graph, developer commands, tool checks, tracked smoke harness, and project documentation; verified and accepted |
 | 006 — Framebuffer hardening | Strict address/span/format/dimension validation, corrected GRUB color-union layout, bounded rendering and safe failure; host/QEMU verification, review pending |
+| 007 — First physical hardware boot | Completed initial boot objective December 6, 2026: developer-reported USB hybrid-ISO boot and sustained torus animation on Dell Inspiron 660; no physical serial capture; slower-than-QEMU performance investigated through Tasks 007A/007C/007D |
+| 007A — Performance instrumentation | Selectable serialized TSC/PIT timing, static region profiler, read-only diagnostics and bitmap overlay; host/sanitizer, configuration-switching and QEMU verification complete; physical PIT-fallback measurements supplied in Task 007C; TSC failure investigated there; no new presentation default chosen |
+| 007C — Framebuffer performance investigation | Physical baseline documented; progress-bounded calibration diagnostics, boot-selected U8/U16/U32/REP32 experiments and read-only MTRR pages implemented; host/sanitizer, dependency/menu and same-ISO QEMU verification passed; physical A/B supplied; scalar U32 adoption and completion recorded in Task 007D |
+| 007D — Final framebuffer policy | Aligned RGB32 U32 adopted with U8 fallback; physical A/B and TSC/MTRR findings documented; production/instrumented checks, dependency switching, guarded equivalence, four-mode QEMU smoke and interrupt negative controls passed; initial hardware performance investigation complete; final production hardware validation remains manual |
 
 ## Candidates for architecture review
 
 No subsequent implementation task is authorized by this roadmap. Likely next
 milestones are:
 
-1. Define physical-memory ownership using the Multiboot memory map, including
+1. Specify Task 008 interactive kernel console contracts and verification using
+   the existing font/display APIs; see [recommendations](framebuffer-results.md).
+   Write-combining and memory-type changes remain deferred, separate work.
+2. Define physical-memory ownership using the Multiboot memory map, including
    reserved kernel, bootloader, module, and framebuffer ranges.
-2. Specify an allocator and paging design before implementing either.
-3. Validate the documented framebuffer/firmware contract on a specifically
-   identified physical machine after separate boot authorization.
+3. Specify an allocator and paging design before implementing either.
 4. Expand reproducible exception/probe tests and emergency-fault handling.
-5. Establish a specific physical test machine and firmware/input/graphics
-   compatibility plan before any hardware boot attempt.
+5. Extend the reference #001 record with the exact image, confirmed firmware
+   settings, diagnostic transport, and measured framebuffer/timing data before
+   expanding physical compatibility claims. Further boots require authorization.
 
 Scheduling, userspace, filesystems, APIC/ACPI, USB, and broader drivers require
-separate architecture specifications. A working QEMU demo does not establish
-readiness for those milestones or physical hardware installation.
+separate architecture specifications. The successful QEMU baseline and initial
+Dell boot do not establish readiness for those milestones or internal-disk
+installation. Task 007 completes its initial
+boot objective; the initial performance investigation concludes in Task 007D.
+Final production hardware validation and broader compatibility remain open.

@@ -91,8 +91,13 @@ def main():
     parser.add_argument('--no-build', action='store_true', help='use already-current outputs (Make uses this after its iso prerequisite)')
     parser.add_argument('--timeout', type=float, default=float(os.environ.get('SMOKE_TIMEOUT', '20')))
     parser.add_argument('--sample-delay', type=float, default=2)
+    parser.add_argument('--boot-entry',type=int,choices=range(4),default=int(os.environ['SMOKE_BOOT_ENTRY']) if 'SMOKE_BOOT_ENTRY' in os.environ else None,help='select instrumented GRUB entry with QMP keys after two seconds')
+    parser.add_argument('--ready', help='additional serial marker required before graphical snapshots')
     parser.add_argument('--expect', help='additional required serial text; also useful as a negative control')
     args = parser.parse_args()
+    expected=list(EXPECTED)
+    if os.environ.get('PERF','0')!='1':
+        expected.insert(expected.index('Framebuffer bound'),'PRESENT requested=U32 active=U32 reason=SELECTED')
     if args.timeout <= 0 or args.sample_delay <= 0: parser.error('timeouts/delays must be positive')
     build = own_directory(setting('BUILD_DIR', ROOT / '.build'))
     artifacts = build / 'smoke' / (time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:8])
@@ -137,10 +142,18 @@ def main():
             qmp = QMP(process, qmp_log)
             qmp.receive(deadline, greeting=True)
             qmp.command('qmp_capabilities', deadline)
-            while not all(message in text() for message in EXPECTED):
+            if args.boot_entry is not None:
+                target=time.monotonic()+2
+                while time.monotonic()<target:
+                    validate_running(deadline);time.sleep(.05)
+                for _ in range(args.boot_entry):
+                    qmp.hmp('sendkey down',deadline);time.sleep(.15)
+                qmp.hmp('sendkey ret',deadline)
+
+            while not all(message in text() for message in expected) or (args.ready and args.ready not in text()):
                 validate_running(deadline); time.sleep(.05)
             lines = text(); cursor = 0
-            for message in EXPECTED:
+            for message in expected:
                 position = lines.find(message, cursor)
                 if position < 0: raise Failure('Boot messages out of order: ' + message)
                 cursor = position + len(message)
@@ -154,7 +167,8 @@ def main():
                     match = re.search(r':\s*0x([0-9a-f]+)', response)
                     if not match: raise Failure('Cannot read guest symbol ' + name)
                     return int(match[1],16)
-                sample = {'ticks': memory('timer_tick_count','w'), 'framebuffer_ready': memory('display_ready','b'), 'registers': registers}
+                sample = {'ticks': memory('timer_tick_count','w'), 'framebuffer_ready': memory('display_ready','b'), 'active_presentation':memory('active_mode','w'), 'registers': registers}
+                if os.environ.get('PERF','0')!='1' and sample['active_presentation']!=2: raise Failure('Production framebuffer did not retain U32')
                 if sample['framebuffer_ready'] != 1: raise Failure('Framebuffer not bound')
                 if 'HLT=1' in registers and not (int(re.search(r'EFL=([0-9a-f]+)',registers)[1],16) & 512):
                     raise Failure('Guest halted with interrupts disabled')
