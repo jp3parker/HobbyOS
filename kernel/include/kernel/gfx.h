@@ -33,6 +33,7 @@ size_t gfx_width(void);
 size_t gfx_height(void);
 void gfx_clear(void);
 void gfx_present(void);
+bool gfx_present_rect(size_t x,size_t y,size_t width,size_t height);
 void gfx_putc(char c);
 void gfx_putcell(unsigned char c, uint8_t color, size_t x, size_t y);
 void gfx_putpixel(size_t x, size_t y, uint32_t color);

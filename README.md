@@ -4,7 +4,8 @@ HobbyOS is an early IA-32 operating-system engineering project. Its current
 QEMU baseline boots through GRUB Multiboot 1, initializes flat ring-0 segments,
 exceptions and legacy PIC/PIT interrupts, and displays a rotating software-rendered
 torus. Independent bounded COM1 logging and fatal exception diagnostics support
-development. There is no allocator, paging, scheduler, userspace, filesystem,
+development. A boot-selectable, output-only framebuffer terminal provides text,
+colors, wrapping and scrolling; keyboard input is not implemented. There is no allocator, paging, scheduler, userspace, filesystem,
 USB stack, or shell.
 
 The lead developer successfully booted the hybrid ISO from USB on a Dell
@@ -115,3 +116,10 @@ the same tree are unsupported; use one parallel Make invocation or separate copi
 - [Framebuffer contract and Dell preparation](docs/framebuffer.md)
 - [Serial logging and panic APIs](docs/observability.md)
 - [Engineering instructions](AGENTS.md)
+
+
+Task 008A: `make PERF=0 run` offers a five-second GRUB menu; choose the second
+entry for the output-only terminal, or let the default torus boot. In PERF=1 the
+terminal is the fifth entry; the four presentation experiments are unchanged.
+`make terminal-smoke` verifies the terminal separately from `make smoke` (torus).
+See [terminal APIs, controls and partial updates](docs/terminal.md).

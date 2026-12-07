@@ -99,7 +99,9 @@ was performed for this documentation task.
   internal headers, electrical levels, pinout, and usability remain unconfirmed.
   A USB serial device on the target cannot replace COM1 without kernel USB
   support. Serial-free failures can leave only a frozen/unchanged display;
-  there is no framebuffer terminal or persistent crash log.
+  there is no independent framebuffer crash console or persistent crash log.
+  Task 008A adds an output-only foreground terminal after successful display
+  initialization; it has not been physically tested.
 - Legacy PIC/PIT assumptions have not been independently timed or exhaustively
   tested on this machine. Exception paths and absent-UART behavior have host/
   QEMU tests, not physical fault-injection results here.

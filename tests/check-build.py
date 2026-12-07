@@ -161,7 +161,9 @@ try:
         normal_symbols=subprocess.check_output([environment.get('NM','i686-elf-nm'),str(root/'kernel/myos.kernel')],text=True)
         assert ' present_copy' in normal_symbols
         assert ' present_arch_rep32' not in normal_symbols and ' present_parse' not in normal_symbols
-        assert ' perf_clock_read' not in normal_symbols and ' font_draw_text' not in normal_symbols
+        assert ' perf_clock_read' not in normal_symbols
+        # Font is now an explicitly shared production terminal subsystem.
+        assert ' font_draw_text' in normal_symbols and ' fbterm_initialize' in normal_symbols
         assert (root/'isodir/boot/grub/grub.cfg').read_bytes()==(root/'boot/grub.cfg').read_bytes()
         assert digest(root/'myos-perf.iso') == perf_hash
         assert digest(root/'kernel/myos.kernel') == digest(root/'sysroot/boot/myos.kernel')

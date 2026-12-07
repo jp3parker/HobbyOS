@@ -150,3 +150,9 @@ kernel source.
 
 The Task 005 workflow runs these tests with `make test` and verifies normal
 serial/graphical execution with `make smoke`; see [testing](TESTING.md).
+
+
+Task 008A's framebuffer terminal is an explicit foreground output API, separate
+from serial/logging/panic. It does not receive interrupt-handler diagnostics or
+replace early-failure output. The shared font is production code; optional terminal
+benchmarks are PERF=1-only. See [terminal](terminal.md).

@@ -33,6 +33,10 @@ void gfx_present(void) {
 	display_present();
 }
 
+bool gfx_present_rect(size_t x,size_t y,size_t width,size_t height) {
+	return display_present_rect(x,y,width,height);
+}
+
 void gfx_putc(char c) {
 	/* No framebuffer text renderer or verified VGA text mode. */
 	(void)c;

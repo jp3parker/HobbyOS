@@ -1,6 +1,8 @@
 #include <stdint.h>
 
 #include <kernel/donut.h>
+#include <kernel/terminal.h>
+#include <kernel/workload.h>
 #include <kernel/gfx.h>
 #include <kernel/platform.h>
 #include <kernel/log.h>
@@ -27,6 +29,15 @@ void kernel_main(uint32_t multiboot_magic, uintptr_t multiboot_info) {
     enable_interrupts();
     klog(LOG_INFO, "Maskable interrupts enabled");
 
+    const struct multiboot_info* info=(const struct multiboot_info*)multiboot_info;
+    if ((info->flags & (1U<<2)) && info->cmdline) {
+        size_t bound=UINT32_MAX-info->cmdline;
+        if(bound>256) bound=256;
+        if(workload_terminal_requested((const char*)(uintptr_t)info->cmdline,bound)) {
+            klog(LOG_INFO,"Entering terminal demo (output only)");
+            fbterm_demo_run();
+        }
+    }
     klog(LOG_INFO, "Entering torus demo");
     donut_demo_run();
 }

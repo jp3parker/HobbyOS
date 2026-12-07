@@ -1,7 +1,7 @@
 Task 007D has adopted aligned RGB32 U32 presentation for production; see
 [physical results and final policy](framebuffer-results.md). The reusable
-profiler, original font, calibrated clock and read-only diagnostics remain
-PERF=1-only, with the explicit U8 control still the instrumented menu default.
+profiler, calibrated clock and read-only diagnostics remain
+PERF=1-only (Task 008A shares the original font with the production terminal), with the explicit U8 control still the instrumented menu default.
 
 # Experimental performance instrumentation (Task 007A)
 
@@ -28,8 +28,8 @@ Never run independent builds concurrently in the same checkout. Run Make with th
 matching PERF selection before debugging or testing an ISO; a stale symbol ELF
 from the other configuration is deliberately rejected by smoke. The ISR checker
 is mandatory in both configurations. No profiling objects are linked in PERF=0;
-inline hooks compile away. Font code is currently linked with PERF=1 and can be
-linked independently for a future console.
+inline hooks compile away. Font code is shared with the production [terminal](terminal.md); its presence
+in PERF=0 does not bring in profiler, overlay, clock or MSR diagnostics.
 
 Before further builds, archive the successful ISO under a distinct ordinary file
 name outside generated output directories and record its checksum/source revision.
@@ -170,10 +170,12 @@ wall time. Interrupts, firmware activity and instrumentation affect elapsed cost
 
 ## Overlay and hardware diagnostics
 
-The original embedded 5x7 uppercase/digit font in font.c uses 6x8 opaque cells,
+The original embedded 5x7 font in font.c, extended with lowercase and ASCII
+punctuation in Task 008A, uses 6x8 opaque cells,
 scales 1–4, clips every edge through display_putpixel, and caps each string at
 128 characters. Unknown glyphs become '?'. There are no runtime font files,
-allocations, text scrolling or interactive terminal semantics. The overlay caches
+allocations or control semantics within the font API. The separate terminal
+provides text wrapping/scrolling without input. The overlay caches
 24 bounded 80-character lines in two panels, refreshes strings about once per second, and draws
 at scale 2 into the cleared backbuffer each frame. It issues no presentation call;
 the renderer still presents exactly once per frame. All supported pixel depths
@@ -330,3 +332,7 @@ Generated evidence: `.build/perf/smoke/20261206-235739-51809c57/` contains seria
 CPU/QMP logs, PPM screenshots, result.json and perf-result.json. Archive before
 cleanup. These historical QEMU results preceded the now-supplied physical wide-store A/B results; the subsequently supplied
 Task 007A physical table is recorded in Task 007C.
+
+Task 008A adds optional TERM-GLYPH/PARTIAL/FULL/SCROLL startup measurements for
+the terminal workload only; see [terminal](terminal.md). Torus stage boundaries
+and pacing are unchanged.

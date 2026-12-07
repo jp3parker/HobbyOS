@@ -1,3 +1,4 @@
+#include <cpuid.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -95,4 +96,14 @@ void kernel_arch_halt(void) {
 volatile uint8_t* kernel_arch_framebuffer_pointer(uint32_t physical_address) {
     /* Paging is off: this is only a flat pointer view, not an accessibility probe. */
     return (volatile uint8_t*)(uintptr_t)physical_address;
+}
+
+bool kernel_arch_cpu_identity(char vendor[13],uint32_t* signature) {
+    unsigned a,b,c,d;
+    if(!vendor || !signature || __get_cpuid_max(0,NULL)<1) return false;
+    __cpuid(0,a,b,c,d);
+    for(unsigned i=0;i<4;++i) {
+        vendor[i]=(char)(b>>(i*8));vendor[i+4]=(char)(d>>(i*8));vendor[i+8]=(char)(c>>(i*8));
+    }
+    vendor[12]=0;__cpuid(1,a,b,c,d);*signature=a;return true;
 }

@@ -96,3 +96,10 @@ interrupt call graph is integer-only, enforced by compiler flags and a linked
 disassembly check; it leaves the renderer's x87 state untouched. See the exact
 [interrupt architecture contract](interrupts.md) and [kernel diagnostics](observability.md).
 Multitasking, privilege transitions, and emergency fault stacks remain future work.
+
+
+Task 008A keeps the torus default and adds `workload=terminal` in a second GRUB
+entry (fifth in PERF=1). Production waits five seconds for selection, PERF eight.
+The bounded foreground option parser and output-only terminal run after existing
+initialization/STI; assembly, Multiboot registers, CPU/x87 setup and IRQ contracts
+are unchanged. See [terminal](terminal.md).

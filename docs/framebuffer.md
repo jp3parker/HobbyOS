@@ -134,7 +134,17 @@ connecting equipment; TTL and RS-232 are not interchangeable. Diagnostics use
 115200 8N1. A USB serial adapter attached to the kernel machine cannot substitute
 for a supported UART because there is no USB driver. If no UART is available,
 arrange external observation and accept that early failures lack serial evidence;
-a framebuffer terminal is not implemented. PS/2/legacy interrupt routing and
+the output-only terminal cannot report failures before successful binding. PS/2/legacy interrupt routing and
 firmware aperture accessibility also remain physical-platform assumptions.
 Do not write disks/removable media, install a bootloader, or change firmware
 without separate explicit authorization.
+
+
+## Bounded partial presentation
+
+Task 008A adds display_present_rect and gfx_present_rect. Nonempty rectangles
+must fit entirely within the validated active display; invalid/overflow-sized
+requests return false without accesses. Per-row copies reuse the existing
+U32/U8 safety policy and leave outside pixels/padding untouched. Full-screen
+presentation remains intact. See [terminal](terminal.md) for the exact algorithm,
+batching, alignment, tails and ownership contract.

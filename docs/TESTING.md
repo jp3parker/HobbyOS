@@ -193,3 +193,58 @@ helper. No existing test or interrupt negative control is removed.
 
 See [final policy/results](framebuffer-results.md) for physical validation and
 how external production cadence observations differ from instrumented timing.
+
+## Task 008A framebuffer terminal
+
+`make test` (and therefore `make check`) runs `tests/check-terminal.sh` with ASan
+and UBSan in both production and instrumented compilation. It adds cell/control/
+attribute/scroll/clear/batching/formatting/ASCII tests and twelve framebuffer
+format/alignment fixtures: 144 guarded production rectangles, 240 instrumented
+rectangles including explicit U8/U16/U32/REP32, and tiled/full-screen equivalence.
+Rejected zero/outside/SIZE_MAX requests do not touch device memory. Valid copies
+preserve source, guards, outside pixels and padding. Existing tests and negative
+controls remain enabled. Configuration tests now require the explicitly shared
+font and terminal in production while still rejecting profiler/clock/parser/REP32.
+
+```sh
+make PERF=0 check
+make PERF=0 terminal-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make PERF=1 check
+make PERF=1 terminal-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make PERF=1 present-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make test-build
+```
+
+Terminal smoke is additional to ordinary torus smoke. It selects GRUB entry 1
+in production or 4 in PERF, waits for the actual output-only demo ready marker,
+checks ordered diagnostics, snapshots/PIT advancement and clean QEMU termination,
+then checks exact A/a/0/colored-G pixels against independent bitmap fixtures in
+both screenshots. Pixels outside the uptime row must remain unchanged. Artifacts remain in
+the selected `.build[/perf]/smoke/<run>/` including terminal-result.json. No keyboard
+event is sent to the kernel; QMP keys only select the GRUB menu entry.
+
+Actual December 7, 2026 verification: clean production and instrumented `check`
+passed, as did both terminal smokes, the existing four-mode torus comparison and
+dependency/configuration checks. Production terminal PIT progressed 230→432;
+instrumented terminal 392→595. Color/glyph pixel checks and changing uptime
+passed; no unexpected kernel exceptions/resets/triple faults were found and
+process cleanup passed. Captures show uppercase/lowercase/digits/punctuation,
+colors, tab alignment, a corrected backspace example, carriage-return overwrite
+and a wrapped line. The foreground scroll loop precedes the final readable
+sample; scrolling/attribute semantics also have host assertions.
+
+QEMU 8.2.2, TCG/max, one CPU and 128 MiB, headless default PC/VGA, calibrated TSC:
+
+| Optional terminal benchmark | Samples | Mean us | Min us | Max us |
+| --- | ---: | ---: | ---: | ---: |
+| One 12x16 glyph drawn into RAM | 64 | 25 | 19 | 365 |
+| One 12x16 partial device presentation | 64 | 8 | 3 | 305 |
+| Full-screen presentation | 4 | 3659 | 3577 | 3729 |
+| One-row scroll + full cell rasterization/presentation | 8 | 92565 | 90586 | 94904 |
+
+These are optional startup elapsed-time estimates with timestamp/IRQ/TCG/JIT
+noise, not physical measurements or guaranteed latencies. The model-only putc
+cost is not independently measured. No benchmark/timestamp hooks run in PERF=0;
+only shared font/terminal/presentation code is linked. See [terminal](terminal.md)
+for exact regions, APIs, batching and limitations. No physical terminal test or
+media write was performed.

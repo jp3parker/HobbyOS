@@ -10,7 +10,8 @@ stack alignment, calls runtime initialization, then passes the handoff to
 kernel_main. Early C initializes bounded polling COM1 diagnostics and validates
 the handoff. Architecture setup loads a flat GDT and 32-bit IDT, initializes
 deterministic 8259 masks, programs the PIT, and binds the bootloader framebuffer.
-Only afterward does kernel_main enable maskable interrupts and enter the torus.
+Only afterward does kernel_main enable maskable interrupts and enter the selected
+foreground workload (torus by default, output-only framebuffer terminal optionally).
 
 IRQ0 increments a volatile tick counter. IRQ1 uses the existing minimal translated
 PS/2 handler. Assembly normalizes 68-byte ring-0 frames, saves independent data
@@ -34,6 +35,18 @@ shared by serial logging and the compatibility printf interface (its graphics
 text sink currently drops output). Hosted
 libc, system calls, filesystems, storage/network/USB drivers, a scheduler, and
 userspace are absent.
+
+## Framebuffer terminal
+
+Task 008A adds a statically allocated 85x48-cell output terminal with independent
+foreground/background attributes, wrapping, scrolling, control characters and
+explicit flush batching. The original font is now shared production code with
+hand-authored lowercase/punctuation additions. One dirty cell rectangle is drawn
+into the existing backbuffer; bounded rectangular presentation updates only its
+active pixels. The torus full-screen path and U32/U8 policy are retained.
+Serial logging, panic and the compatibility printf sink are independent. No
+keyboard input, command interpreter or IRQ rendering is introduced. See the
+[terminal contract](terminal.md) for storage, APIs, boot selection and limits.
 
 ## Optional performance experiment
 

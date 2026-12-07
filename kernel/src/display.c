@@ -146,6 +146,24 @@ void display_present(void) {
     __asm__ volatile ("" : : : "memory");
 }
 
+bool display_present_rect(size_t x,size_t y,size_t width,size_t height) {
+    if (!display_ready || !width || !height || x>=framebuffer.width || y>=framebuffer.height
+        || width>framebuffer.width-x || height>framebuffer.height-y) return false;
+    /* All operands bounded by validated geometry; no wrapping x+width/y+height.
+     * Pass exactly one active row, not a fictitious final pitch beyond the span. */
+    size_t count=width*bytes_per_pixel;
+    __asm__ volatile ("" : : : "memory");
+    for (size_t row=0;row<height;++row) {
+        size_t offset=(y+row)*framebuffer.pitch+x*bytes_per_pixel;
+        if (!present_copy(active_mode,device_memory+offset,count,backbuffer+offset,count,count,count,1)) {
+            /* Byte fallback is also valid for a partial row with odd alignment. */
+            for(size_t i=0;i<count;++i) device_memory[offset+i]=backbuffer[offset+i];
+        }
+    }
+    __asm__ volatile ("" : : : "memory");
+    return true;
+}
+
 void display_putpixel(size_t x, size_t y, uint32_t color) {
     if (!display_ready || x >= framebuffer.width || y >= framebuffer.height) return;
     size_t offset = y * framebuffer.pitch + x * bytes_per_pixel;

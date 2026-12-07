@@ -91,11 +91,14 @@ def main():
     parser.add_argument('--no-build', action='store_true', help='use already-current outputs (Make uses this after its iso prerequisite)')
     parser.add_argument('--timeout', type=float, default=float(os.environ.get('SMOKE_TIMEOUT', '20')))
     parser.add_argument('--sample-delay', type=float, default=2)
-    parser.add_argument('--boot-entry',type=int,choices=range(4),default=int(os.environ['SMOKE_BOOT_ENTRY']) if 'SMOKE_BOOT_ENTRY' in os.environ else None,help='select instrumented GRUB entry with QMP keys after two seconds')
+    parser.add_argument('--boot-entry',type=int,choices=range(5),default=int(os.environ['SMOKE_BOOT_ENTRY']) if 'SMOKE_BOOT_ENTRY' in os.environ else None,help='select instrumented GRUB entry with QMP keys after two seconds')
+    parser.add_argument('--terminal',action='store_true',help='test output-only terminal instead of the torus')
     parser.add_argument('--ready', help='additional serial marker required before graphical snapshots')
     parser.add_argument('--expect', help='additional required serial text; also useful as a negative control')
     args = parser.parse_args()
     expected=list(EXPECTED)
+    if args.terminal:
+        expected[-1:] = ['Entering terminal demo (output only)','Terminal initialized: cells=85x48','Terminal demo ready:']
     if os.environ.get('PERF','0')!='1':
         expected.insert(expected.index('Framebuffer bound'),'PRESENT requested=U32 active=U32 reason=SELECTED')
     if args.timeout <= 0 or args.sample_delay <= 0: parser.error('timeouts/delays must be positive')

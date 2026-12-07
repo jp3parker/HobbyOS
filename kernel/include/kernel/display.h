@@ -56,6 +56,8 @@ size_t display_width(void);
 size_t display_height(void);
 void display_clear(void);
 void display_present(void);
+/* Nonempty in-bounds rectangle, rejected without accesses on failure. */
+bool display_present_rect(size_t x,size_t y,size_t width,size_t height);
 void display_putpixel(size_t x, size_t y, uint32_t color);
 
 #endif
