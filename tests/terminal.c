@@ -94,7 +94,9 @@ static void model(void) {
     struct fbterm_cell unused;
     assert(!fbterm_get_cell(85,0,&unused)&&!fbterm_get_cell(0,48,&unused));
     assert(!fbterm_get_cell(SIZE_MAX,SIZE_MAX,&unused)&&!fbterm_get_cell(0,0,NULL));
-    assert(!fbterm_get_cursor(NULL,NULL));fbterm_write(NULL);
+    assert(!fbterm_get_cursor(NULL,NULL));
+    assert(!fbterm_set_cursor(85,0)&&!fbterm_set_cursor(0,48));
+    assert(fbterm_set_cursor(2,3));cursor(2,3);fbterm_write(NULL);
     /* All controls and byte values stay within the model, including repeated scroll. */
     for(unsigned i=0;i<10000;++i) fbterm_putc((char)i);
     assert(cursor_column<85&&cursor_row<48);assert(fbterm_flush());
@@ -144,5 +146,7 @@ int main(void) {
     assert(!workload_terminal_requested("workload=terminalx",64));
     assert(!workload_terminal_requested("workload=torus",64));
     assert(!workload_terminal_requested(NULL,0));
+    assert(workload_select("workload=keyboard",18)==WORKLOAD_KEYBOARD);
+    assert(workload_select("workload=keyboard workload=terminal",64)==WORKLOAD_TORUS);
     printf("Terminal tests passed: 12 format/alignment fixtures, %u guarded rectangles, tiled/full equivalence, ASCII/clipping, cells/cursor/controls/scroll/attributes/clear/batching/formatting/selection (ASan/UBSan).\n",rectangles);
 }

@@ -18,6 +18,7 @@ void fbterm_set_colors(uint32_t foreground,uint32_t background);
 void fbterm_putc(char c);
 void fbterm_write(const char* text);
 int fbterm_printf(const char* format,...);
+bool fbterm_set_cursor(size_t column,size_t row);
 bool fbterm_get_cursor(size_t* column,size_t* row);
 bool fbterm_get_cell(size_t column,size_t row,struct fbterm_cell* result);
 bool fbterm_flush(void);

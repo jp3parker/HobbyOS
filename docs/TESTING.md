@@ -248,3 +248,71 @@ cost is not independently measured. No benchmark/timestamp hooks run in PERF=0;
 only shared font/terminal/presentation code is linked. See [terminal](terminal.md)
 for exact regions, APIs, batching and limitations. No physical terminal test or
 media write was performed.
+
+## Task 008B keyboard integration
+
+```sh
+make PERF=0 check
+make PERF=0 keyboard-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make PERF=1 check
+make PERF=1 keyboard-smoke QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make test-keyboard-overflow QEMU='qemu-system-i386 -accel tcg -cpu max -smp 1 -m 128M'
+make test-build
+```
+
+`test`/`check` add ASan/UBSan pure decoder/queue tests and mocked controller tests:
+ordinary/extended make/break, US letters/digits/punctuation, independent modifiers,
+Caps+Shift/repeat, Pause/Print Screen swallowing and damaged prefixes, 1,000 FIFO
+wraps plus uint32 counter rollover, full-queue modifier consistency, caller IF and
+atomic-wait behavior. Mocked I/O covers explicit native set-1/query/translation,
+ACK/RESEND filtering, preserved auxiliary settings, empty/auxiliary/error status,
+16-byte IRQ bounds, absent/stuck/missing responses, invalid configuration and
+scan set, and bounded drain/retry failures. Existing PIC expectations now assert
+initial 0xfe, transition to 0xfc only for ready keyboard and masking back to 0xfe;
+all EOI/spurious/frame/compiler/FNOP negative-control assertions remain.
+
+The tracked `keyboard-smoke` uses the same ISO/ELF manifest checks and bounded QMP
+process group as other smokes, selecting menu index 2 (production) or 5 (PERF).
+It verifies ordered READY/setup diagnostics, actual IRQ1/byte counts, consumed
+events and exact terminal cells from QMP target memory, screenshots, PIC master
+ISR bit 1 cleared after dispatch, PIT progression, HLT with IF enabled and a
+subsequent key waking the consumer. The bounded debugger history contains real
+foreground-consumed events, with physical identity, character/modifier snapshots
+and sequence numbers. QMP inputs traverse the emulated PS/2 device and IRQ path;
+these are not calls to the host decoder or synthetic INT instructions.
+
+Inputs cover `a`, Shift-A, Caps/A, Caps+Shift/A, digit/Shift-digit, printable X
+then Backspace, Enter, B, all requested navigation keys, Ctrl-C/Alt-D, independent
+right Ctrl/Alt, Escape and Tab, idle, then Z. Expected text begins `aAAa1!` on
+one line and `b` on the next, without Ctrl/Alt text; the final Z follows a tab.
+Results/screenshots/serial/CPU/QMP traces remain in `.build[/perf]/keyboard/<id>/`.
+SIGTERM/SIGINT cleanup returns failure and terminates QEMU; no network endpoint
+or optional image library is required by the tests.
+
+The separate `test-keyboard-overflow` copies sources into a disposable directory,
+delays only that copy's foreground consumer for 300 PIT ticks and injects real
+keyboard input while IRQs run. It asserts capacity 64, positive drops, safe recovery
+and lowercase B after an overflowed Shift make/break, with a sequence gap. The
+copy and child builds are removed and diagnostics kept under keyboard-overflow/.
+No delay/test hook is enabled in the production source or ISO.
+
+Actual December 7, 2026, QEMU 8.2.2, explicit TCG/max, one CPU, 128 MiB:
+production and instrumented checks, both existing terminal smokes, keyboard
+smokes and dependency tests passed. Each keyboard run observed IRQ1 0→80,
+62 consumed events and 12 echoed control/printable actions. Production PIT
+advanced 11→353 and PERF 11→352. Exact make-A characters were a/A/A/a with stable
+physical key 0x1e, and E0 navigation/right modifiers were observed. Idle snapshots
+showed HLT=1/IF=1, no consumption during idle, then successful wake/echo. Master
+PIC mask was 0xfc with ISR=00 after handling. No unexpected kernel CPU exceptions,
+post-startup resets or triple faults were detected; processes were cleaned up.
+
+The isolated flood queued 64, dropped 138 while its consumer was held, then
+consumed 66 total after a later B press/release; B's event had character 98,
+modifiers 0 and sequence 203. PIT advanced 177→508 across held/recovered snapshots.
+Temporary source was removed. A separate real QEMU `-machine pc,i8042=off` torus
+smoke logged `Keyboard ABSENT: set=0 translation=0 IRQ1=masked`, advanced PIT
+14→218 and changed displayed pixels. This establishes graceful missing-controller
+boot on that emulator, not arbitrary physical compatibility.
+
+No physical keyboard test or USB support is claimed. See the complete
+[keyboard/controller contract](keyboard.md) and [hardware procedure](HARDWARE.md).

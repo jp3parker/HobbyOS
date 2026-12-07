@@ -13,8 +13,9 @@ deterministic 8259 masks, programs the PIT, and binds the bootloader framebuffer
 Only afterward does kernel_main enable maskable interrupts and enter the selected
 foreground workload (torus by default, output-only framebuffer terminal optionally).
 
-IRQ0 increments a volatile tick counter. IRQ1 uses the existing minimal translated
-PS/2 handler. Assembly normalizes 68-byte ring-0 frames, saves independent data
+IRQ0 increments a volatile tick counter. IRQ1 filters bounded controller data, decodes verified native set 1, and enqueues
+key events. IRQ1 is unmasked only after keyboard readiness; failures leave it
+masked without preventing other workloads. Assembly normalizes 68-byte ring-0 frames, saves independent data
 selectors/GPRs, clears live DF, aligns C calls, and restores the interrupted
 state through IRET. Exceptions log register diagnostics and halt. Interrupt
 call graphs are restricted to integer instructions; the renderer retains x87.
@@ -44,8 +45,8 @@ explicit flush batching. The original font is now shared production code with
 hand-authored lowercase/punctuation additions. One dirty cell rectangle is drawn
 into the existing backbuffer; bounded rectangular presentation updates only its
 active pixels. The torus full-screen path and U32/U8 policy are retained.
-Serial logging, panic and the compatibility printf sink are independent. No
-keyboard input, command interpreter or IRQ rendering is introduced. See the
+Serial logging, panic and the compatibility printf sink are independent. Task 008B adds a separate boot-selected foreground keyboard echo workload
+without command interpretation or IRQ rendering. See the
 [terminal contract](terminal.md) for storage, APIs, boot selection and limits.
 
 ## Optional performance experiment
@@ -110,3 +111,13 @@ Task 007D concludes the initial performance investigation after physical A/B
 testing: U32 and REP32 both gave about 19.06 FPS versus U8 at about 5.31 FPS.
 Scalar U32 is the compatible RGB32 production default, with no profiler overhead.
 See [final results and console recommendations](framebuffer-results.md).
+
+
+## Keyboard input
+
+Task 008B uses architecture-local bounded i8042/PS/2 initialization and IRQ input,
+a pure US set-1 decoder, and a 64-event static queue. The controller explicitly
+disables translation; device set selection is queried before IRQ1 is unmasked.
+The foreground consumer saves IF and uses atomic STI/HLT waiting. Modifier state
+updates even when a full FIFO drops newer events. Serial and panic remain
+independent; no input rendering runs from interrupts. See [keyboard](keyboard.md).

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from build_support import own_directory, setting
 
 EXPECTED = ['Kernel entry: magic=0x2badb002', 'Multiboot handoff validated', 'GDT loaded',
-            'IDT loaded; PIC remapped to 0x20/0x28 masks=0xfc/0xff',
+            'IDT loaded; PIC remapped to 0x20/0x28 masks=0xfe/0xff',
             'PIT programmed for approximately 100 Hz', 'Framebuffer discovered:',
             'Framebuffer metadata: type=1', 'Framebuffer RGB fields:' ,
             'Framebuffer bound', 'Maskable interrupts enabled', 'Entering torus demo']
@@ -91,7 +91,7 @@ def main():
     parser.add_argument('--no-build', action='store_true', help='use already-current outputs (Make uses this after its iso prerequisite)')
     parser.add_argument('--timeout', type=float, default=float(os.environ.get('SMOKE_TIMEOUT', '20')))
     parser.add_argument('--sample-delay', type=float, default=2)
-    parser.add_argument('--boot-entry',type=int,choices=range(5),default=int(os.environ['SMOKE_BOOT_ENTRY']) if 'SMOKE_BOOT_ENTRY' in os.environ else None,help='select instrumented GRUB entry with QMP keys after two seconds')
+    parser.add_argument('--boot-entry',type=int,choices=range(6),default=int(os.environ['SMOKE_BOOT_ENTRY']) if 'SMOKE_BOOT_ENTRY' in os.environ else None,help='select instrumented GRUB entry with QMP keys after two seconds')
     parser.add_argument('--terminal',action='store_true',help='test output-only terminal instead of the torus')
     parser.add_argument('--ready', help='additional serial marker required before graphical snapshots')
     parser.add_argument('--expect', help='additional required serial text; also useful as a negative control')

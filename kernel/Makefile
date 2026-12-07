@@ -8,7 +8,7 @@ KERNEL_CFLAGS := $(CFLAGS) -std=gnu11 -ffreestanding -Wall -Wextra $(KERNEL_ARCH
 KERNEL_CPPFLAGS := $(TARGET_CPPFLAGS) $(CPPFLAGS) -D__is_kernel -Iinclude $(KERNEL_ARCH_CPPFLAGS)
 KERNEL_LDFLAGS := $(LDFLAGS) $(KERNEL_ARCH_LDFLAGS)
 KERNEL_OBJS := $(KERNEL_ARCH_OBJS) src/log.o src/panic.o src/gfx.o src/display.o \
-src/renderer.o src/torus.o src/donut.o src/kernel.o src/present.o src/font.o src/terminal.o src/terminal_demo.o src/workload.o
+src/renderer.o src/torus.o src/donut.o src/kernel.o src/present.o src/font.o src/terminal.o src/terminal_demo.o src/workload.o src/keyboard_decode.o src/keyboard_input.o src/keyboard_demo.o
 ifeq ($(PERF),1)
 KERNEL_CPPFLAGS += -DHOBBYOS_PERF=1
 KERNEL_OBJS += $(ARCHDIR)/perf_clock.o src/perf_math.o src/perf.o $(ARCHDIR)/present.o $(ARCHDIR)/perf_memory.o

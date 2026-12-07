@@ -170,3 +170,40 @@ The full supplied table, limitations and production verification procedure are
 in [final framebuffer results](framebuffer-results.md). The initial investigation
 is complete after verified U32 adoption; new production hardware boot validation
 remains a separate human activity. No disk/media changes occurred in this task.
+
+
+## Task 008B input preparation (no physical test performed)
+
+The lead developer reports Task 007D production behavior physically verified and
+committed. This is display/performance evidence, not keyboard-driver validation.
+The Dell wireless USB keyboard/mouse receiver works in firmware and GRUB. Native
+USB/Bluetooth and mouse support remain absent. Firmware may emulate i8042/PS/2
+services for USB keys, but may stop or reject native-set-1 commands after handoff.
+Task 008B tests QEMU's emulated PS/2 controller/keyboard; it does not prove that
+this receiver remains available to the kernel. No firmware setting is inferred.
+
+For a separately authorized lead-developer test on Computer B:
+
+1. Preserve the known-working image; build/hash the new ISO and retain matching
+   ELF/source diff. Media preparation remains a separately authorized human step;
+   no repository command writes a physical device.
+2. Use the existing successful removable-media boot path. Select the keyboard
+   demo (third production/sixth instrumented menu entry); record a full photo of
+   READY/failure status, scan set, translation and IRQ/drop diagnostics.
+3. On READY, try lower/uppercase, Caps+Shift, digits/punctuation, Enter, Backspace,
+   Tab, both Shift/Ctrl/Alt and arrows/Home/End/Delete. Confirm release diagnostics,
+   text echo and another key after a pause; record video. No displayed text is
+   executed as a command. Do not interpret firmware typing as kernel input proof.
+4. If input is unavailable, record the status and whether other workloads
+   remain usable; reboot to torus/output-only terminal and observe animation or
+   the terminal uptime counter for timer evidence. No serial port is currently
+   identified, so early failures still lack detailed physical logs. Do not change
+   USB ownership, firmware settings or connect an undocumented motherboard header
+   as an improvised fix. Choose a separately verified native PS/2/emulation path
+   before claiming compatibility; there is no automatic USB fallback.
+5. End the test via the established power-off/removal procedure, then confirm the
+   existing OS boots normally. No internal storage driver or installation is added.
+
+Known limits include finite poll budgets rather than universal hardware deadlines,
+no hotplug/reset recovery, no LED synchronization, US-only text and unsupported
+keypad/function/Pause/Print Screen events. See [keyboard](keyboard.md).

@@ -79,6 +79,10 @@ int fbterm_printf(const char* format,...) {
     int result=format_vwrite(fbterm_emit,NULL,4096,FORMAT_DIAGNOSTIC,format,args);
     va_end(args);return result;
 }
+bool fbterm_set_cursor(size_t column,size_t row) {
+    if(!initialized || column>=TERMINAL_COLUMNS || row>=TERMINAL_ROWS) return false;
+    cursor_column=column;cursor_row=row;return true;
+}
 bool fbterm_get_cursor(size_t* column,size_t* row) {
     if(!initialized || !column || !row) return false;
     *column=cursor_column;*row=cursor_row;return true;

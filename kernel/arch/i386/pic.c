@@ -9,6 +9,7 @@
 #define PIC2_DATA    (PIC2 + 1)
 
 #define PIC_EOI 0x20
+static uint8_t pic_master_mask;
 
 
 void pic_remap(int offset1, int offset2) {
@@ -29,10 +30,11 @@ void pic_remap(int offset1, int offset2) {
     outb(PIC2_DATA, 0x01); io_wait();
 
     /*
-     * Unmask IRQ0 for the timer and IRQ1 for keyboard input.
+     * Unmask IRQ0 only; keyboard initialization deliberately enables IRQ1.
      * 0 = enabled, 1 = masked.
      */
-    outb(PIC1_DATA, 0xFC); io_wait(); /* IRQ0 PIT, IRQ1 keyboard only. */
+    pic_master_mask=0xFE;
+    outb(PIC1_DATA, pic_master_mask); io_wait(); /* IRQ0 only until keyboard ready. */
     outb(PIC2_DATA, 0xFF); io_wait(); /* No slave handlers, cascade masked. */
 }
 
@@ -57,4 +59,10 @@ bool pic_irq_is_real(uint8_t irq) {
         }
     }
     return irq < 16;
+}
+
+void pic_keyboard_enable(bool enable) {
+    /* Caller serializes with IF clear; only IRQ1 changes. */
+    if(enable) pic_master_mask&=(uint8_t)~2U;else pic_master_mask|=2U;
+    outb(PIC1_DATA,pic_master_mask);io_wait();
 }

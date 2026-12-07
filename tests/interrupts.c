@@ -33,13 +33,15 @@ int main(void) {
     static const struct write initialization[] = {
         {0x21,0xFF},{0xA1,0xFF}, {0x20,0x11},{0xA0,0x11},
         {0x21,0x20},{0xA1,0x28}, {0x21,0x04},{0xA1,0x02},
-        {0x21,0x01},{0xA1,0x01}, {0x21,0xFC},{0xA1,0xFF}
+        {0x21,0x01},{0xA1,0x01}, {0x21,0xFE},{0xA1,0xFF}
     };
     assert(count == 24 && reads == 0); /* No inherited masks. */
     for (unsigned int i = 0; i < 12; ++i) {
         expect(i*2, initialization[i].port, initialization[i].value);
         expect(i*2+1, 0x80, 0);
     }
+    count=0;pic_keyboard_enable(true);assert(count==2);expect(0,0x21,0xfc);expect(1,0x80,0);
+    count=0;pic_keyboard_enable(false);assert(count==2);expect(0,0x21,0xfe);expect(1,0x80,0);
     count = 0;
     assert(pic_irq_is_real(0)); pic_send_eoi(0);
     assert(count == 1); expect(0, 0x20, 0x20);

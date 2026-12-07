@@ -2,6 +2,7 @@
 
 #include <kernel/donut.h>
 #include <kernel/terminal.h>
+#include <kernel/keyboard.h>
 #include <kernel/workload.h>
 #include <kernel/gfx.h>
 #include <kernel/platform.h>
@@ -33,7 +34,11 @@ void kernel_main(uint32_t multiboot_magic, uintptr_t multiboot_info) {
     if ((info->flags & (1U<<2)) && info->cmdline) {
         size_t bound=UINT32_MAX-info->cmdline;
         if(bound>256) bound=256;
-        if(workload_terminal_requested((const char*)(uintptr_t)info->cmdline,bound)) {
+        enum kernel_workload workload=workload_select((const char*)(uintptr_t)info->cmdline,bound);
+        if(workload==WORKLOAD_KEYBOARD) {
+            klog(LOG_INFO,"Entering keyboard demo (no shell)");keyboard_demo_run();
+        }
+        if(workload==WORKLOAD_TERMINAL) {
             klog(LOG_INFO,"Entering terminal demo (output only)");
             fbterm_demo_run();
         }

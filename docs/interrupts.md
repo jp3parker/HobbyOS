@@ -126,20 +126,22 @@ CPUID/control-register policy, and a revised rule before handlers can use FP.
 The hardware contract is a PC-compatible master/slave 8259 pair at command/data
 ports `0x20/0x21` and `0xa0/0xa1`, with slave on master IRQ2, and a conventional
 PIT at `0x40/0x43` driving IRQ0. PIT channel 0 remains mode 3, divisor 11931,
-approximately 100 Hz. IRQ1 uses the existing PS/2-compatible keyboard handler;
-keyboard controller/USB initialization is not added here.
+approximately 100 Hz. Task 008B initializes a PS/2-compatible first-port keyboard before enabling IRQ1;
+no USB initialization is added.
 
 PIC initialization masks both controllers first, programs ICW1–4 for cascaded
 8086 mode without auto-EOI, then writes deterministic masks:
 
-- Master `0xfc`: IRQ0 and IRQ1 enabled; IRQ2–7 masked.
+- Master initially `0xfe`: IRQ0 enabled; IRQ1 stays masked through keyboard setup.
+  Successful keyboard initialization changes only IRQ1, yielding `0xfc`; failure
+  retains `0xfe`. IRQ2–7 remain masked.
 - Slave `0xff`: all slave IRQs masked. Master cascade stays masked because
   no slave device handler is implemented.
 
 Every initialization write is followed by a legacy port-`0x80` I/O delay. This
 assumes a conventional PC POST/delay port. Firmware masks are never inherited.
 IDT initialization explicitly clears IF; boot already holds IF clear. No code
-enables maskable interrupts until GDT/IDT/PIC/PIT and graphics initialization
+enables maskable interrupts until GDT/IDT/PIC/PIT, bounded keyboard setup and graphics initialization
 complete in `kernel_main`.
 
 `pic_irq_is_real(irq)` classifies before device dispatch. IRQ7 reads master ISR
@@ -197,3 +199,7 @@ the three-entry GDT), producing genuine #UD and error-code #GP respectively.
 They never use software INT to simulate an error-code exception. Source and
 link lists are restored in a finally block, followed by a final clean production
 build/boot. The probes and fault injections are not enabled in production.
+
+Task 008B preserves this frame/EOI contract and adds integer-only keyboard
+decode/queue/filter callees, covered by the mandatory checker and unchanged
+negative controls. See [keyboard synchronization and IRQ bounds](keyboard.md).

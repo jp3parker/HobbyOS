@@ -7,6 +7,7 @@
 #include <kernel/multiboot.h>
 #include <kernel/platform.h>
 #include <kernel/timer.h>
+#include <kernel/keyboard.h>
 #include <kernel/log.h>
 
 #include <kernel/present.h>
@@ -71,9 +72,15 @@ void kernel_arch_initialize(uint32_t multiboot_magic, uintptr_t multiboot_info) 
 	gdt_install();
 	klog(LOG_INFO, "GDT loaded");
 	idt_install();
-	klog(LOG_INFO, "IDT loaded; PIC remapped to 0x20/0x28 masks=0xfc/0xff");
+	klog(LOG_INFO, "IDT loaded; PIC remapped to 0x20/0x28 masks=0xfe/0xff");
 	timer_install();
 	klog(LOG_INFO, "PIT programmed for approximately 100 Hz");
+    bool ready=keyboard_initialize();
+    struct keyboard_controller_info keyboard;
+    keyboard_get_controller_info(&keyboard);
+    klog(ready ? LOG_INFO:LOG_WARN,"Keyboard %s: set=%u translation=%u IRQ1=%s",
+         keyboard_status_name(keyboard.status),keyboard.scanset,(keyboard.config>>6)&1,
+         ready ? "enabled":"masked");
 	gfx_initialize();
 	(void) bind_multiboot_framebuffer(multiboot_magic, multiboot_info);
 }
@@ -106,4 +113,8 @@ bool kernel_arch_cpu_identity(char vendor[13],uint32_t* signature) {
         vendor[i]=(char)(b>>(i*8));vendor[i+4]=(char)(d>>(i*8));vendor[i+8]=(char)(c>>(i*8));
     }
     vendor[12]=0;__cpuid(1,a,b,c,d);*signature=a;return true;
+}
+
+void kernel_arch_irq_wait(void) {
+    __asm__ volatile("sti; hlt; cli" : : : "memory");
 }

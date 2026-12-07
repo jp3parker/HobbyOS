@@ -5,7 +5,8 @@ QEMU baseline boots through GRUB Multiboot 1, initializes flat ring-0 segments,
 exceptions and legacy PIC/PIT interrupts, and displays a rotating software-rendered
 torus. Independent bounded COM1 logging and fatal exception diagnostics support
 development. A boot-selectable, output-only framebuffer terminal provides text,
-colors, wrapping and scrolling; keyboard input is not implemented. There is no allocator, paging, scheduler, userspace, filesystem,
+colors, wrapping and scrolling; a separate PS/2-compatible keyboard demo provides event-driven text echo without
+a shell or native USB input. There is no allocator, paging, scheduler, userspace, filesystem,
 USB stack, or shell.
 
 The lead developer successfully booted the hybrid ISO from USB on a Dell
@@ -123,3 +124,10 @@ entry for the output-only terminal, or let the default torus boot. In PERF=1 the
 terminal is the fifth entry; the four presentation experiments are unchanged.
 `make terminal-smoke` verifies the terminal separately from `make smoke` (torus).
 See [terminal APIs, controls and partial updates](docs/terminal.md).
+
+
+Task 008B: select the third production GRUB entry (sixth in PERF=1) for the
+keyboard demo. `make keyboard-smoke` verifies real QEMU IRQ delivery/translation/
+echo; `make test-keyboard-overflow` tests real overflow in an isolated build.
+See [keyboard/controller contract and limitations](docs/keyboard.md). The Dell
+USB receiver's kernel compatibility remains unverified.

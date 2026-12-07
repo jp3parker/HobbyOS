@@ -103,3 +103,8 @@ entry (fifth in PERF=1). Production waits five seconds for selection, PERF eight
 The bounded foreground option parser and output-only terminal run after existing
 initialization/STI; assembly, Multiboot registers, CPU/x87 setup and IRQ contracts
 are unchanged. See [terminal](terminal.md).
+
+Task 008B adds `workload=keyboard` (production entry 3, PERF entry 6). PIC starts
+with IRQ0 only; keyboard setup logs READY or a bounded failure before STI and
+unmasks IRQ1 only on success. Failed keyboard setup does not block framebuffer
+workloads. Boot ABI/x87 initialization is unchanged; see [keyboard](keyboard.md).

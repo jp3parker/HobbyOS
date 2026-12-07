@@ -156,3 +156,8 @@ Task 008A's framebuffer terminal is an explicit foreground output API, separate
 from serial/logging/panic. It does not receive interrupt-handler diagnostics or
 replace early-failure output. The shared font is production code; optional terminal
 benchmarks are PERF=1-only. See [terminal](terminal.md).
+
+Task 008B logs keyboard setup status, scan set, translation and IRQ1 masking from
+foreground boot code. IRQ1 has no logging/rendering sink. The keyboard demo
+updates foreground diagnostics using the existing terminal; serial/panic do not
+depend on input readiness. See [keyboard](keyboard.md).
